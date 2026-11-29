@@ -1,0 +1,4 @@
+plugins { id 'com.android.application' }
+android { namespace 'com.ritm.day'; compileSdk 35
+ defaultConfig { applicationId 'com.ritm.day'; minSdk 26; targetSdk 32; versionCode 1; versionName '0.1' }
+}
