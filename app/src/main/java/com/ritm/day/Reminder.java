@@ -7,7 +7,8 @@ public class Reminder extends BroadcastReceiver {
  NotificationChannel ch=new NotificationChannel(channel,"Ритм дня: "+sound,NotificationManager.IMPORTANCE_DEFAULT);
  Uri uri=Uri.parse("android.resource://"+c.getPackageName()+"/raw/"+c.getResources().getResourceEntryName(soundRes(sound)));ch.setSound(uri,new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());ch.enableVibration(true);ch.setVibrationPattern(new long[]{0,400,200,400});n.createNotificationChannel(ch);
  PendingIntent p=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
- n.notify(i.getIntExtra("request",0),new Notification.Builder(c,channel).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(end?"Пора заканчивать":"Пора начинать").setContentText(i.getStringExtra("name")).setContentIntent(p).setAutoCancel(true).build());
+ boolean started=false;if(i.getBooleanExtra("repeat",false)){try{c.startForegroundService(new Intent(c,RingingService.class).putExtras(i));started=true;}catch(RuntimeException ignored){}}
+ if(!started)n.notify(i.getIntExtra("request",0),new Notification.Builder(c,channel).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(end?"Пора заканчивать":"Пора начинать").setContentText(i.getStringExtra("name")).setContentIntent(p).setAutoCancel(true).build());
  AlarmManager a=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);PendingIntent next=PendingIntent.getBroadcast(c,i.getIntExtra("request",0),i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);java.util.Calendar time=java.util.Calendar.getInstance();time.add(java.util.Calendar.DAY_OF_YEAR,1);time.set(java.util.Calendar.SECOND,0);time.set(java.util.Calendar.MILLISECOND,0);if(Build.VERSION.SDK_INT<31||a.canScheduleExactAlarms())a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,time.getTimeInMillis(),next);else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,time.getTimeInMillis(),next);
  }
 }
