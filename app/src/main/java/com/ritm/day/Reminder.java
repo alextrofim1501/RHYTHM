@@ -1,9 +1,9 @@
 package com.ritm.day;
 import android.app.*;import android.content.*;import android.os.*;import android.net.Uri;import android.media.AudioAttributes;
 public class Reminder extends BroadcastReceiver {
- public static int soundRes(String s){switch(s){case "play":return R.raw.play_tone;case "finish":return R.raw.finish_tone;case "gentle":return R.raw.gentle_tone;case "chime":return R.raw.chime_tone;default:return R.raw.default_tone;}}
+ public static int soundRes(String s){switch(s){case "water":return R.raw.water_tone;case "play":return R.raw.play_tone;case "finish":return R.raw.finish_tone;case "gentle":return R.raw.gentle_tone;case "chime":return R.raw.chime_tone;default:return R.raw.default_tone;}}
  public void onReceive(Context c,Intent i){String sound=i.getStringExtra("sound");if(sound==null)sound="default"; boolean end="end".equals(i.getStringExtra("phase")); i.putExtra("goalDay",GoalReceiver.day());
- NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);String channel="routine_v11_"+sound;
+ NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);String channel="routine_v15_"+sound;
  NotificationChannel ch=new NotificationChannel(channel,"Ритм дня: "+sound,NotificationManager.IMPORTANCE_DEFAULT);
  Uri uri=Uri.parse("android.resource://"+c.getPackageName()+"/raw/"+c.getResources().getResourceEntryName(soundRes(sound)));ch.setSound(uri,new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());ch.enableVibration(true);ch.setVibrationPattern(new long[]{0,400,200,400});n.createNotificationChannel(ch);
  PendingIntent p=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
