@@ -20,6 +20,35 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
 
 #columns.has-goals{height:88px}#columnInner .goal-meter{display:flex;align-items:center;gap:5px;font-size:11px;color:#233e67;margin-top:3px} .goal-meter svg{width:28px;height:36px;overflow:visible}.goal-meter.complete{color:#22794c;text-shadow:0 0 8px #ffd45e}.goal-meter.complete svg{filter:drop-shadow(0 0 4px #edba45)}#columnInner .editable{white-space:normal;line-height:1.15}.goal-check{position:absolute;left:2px;top:0;width:25px;height:100%;max-height:30px;padding:0;border-radius:4px;background:#ffffffb8;color:#37516d;font-size:17px;display:grid;place-items:center;z-index:3;touch-action:none}.goal-check.checked{background:#238456;color:white}.event.goal-event{padding-left:29px!important}.event.goal-event.completed{filter:saturate(.65)}.event.summary-event.completed{box-shadow:inset 0 0 0 2px #238456}.goal-settings{display:block;margin:10px 0}.goal-settings input{width:auto}#wrap.overview #follow{top:calc(var(--head-height,52px) + 8px)}
 #track.overview .time-axis-bg{position:sticky;left:0;top:0;width:54px;height:100%;background:#f4f5f7;z-index:3;pointer-events:none;border-right:1px solid #c9d1dd}#track.overview .hour{z-index:4;pointer-events:none}#track.overview .hour span{background:#f4f5f7}#track.overview .summary-event.goal-event{padding-left:28px!important}#track.overview .summary-event .goal-check{width:24px;max-height:none;touch-action:pan-x pan-y}#track.overview .summary-event.goal-event .summary-tag{font-size:9px}.goal-meter b{white-space:nowrap;font-size:10px}#columnInner .goal-meter{gap:2px}.line{z-index:5}#quickDlg{width:min(94%,440px)}#quickDlg .quick-item{display:flex;align-items:center;gap:7px;padding:8px;background:#f3f6fa;border-radius:9px;font-size:13px}#quickDlg .quick-item .grow{flex:1;min-width:0;overflow-wrap:anywhere}#quickDlg .quick-item button{padding:5px 9px;font-size:12px}#quickDlg .quick-item.done .grow{text-decoration:line-through;opacity:.55}
+
+/* Разделы приложения */
+#universalBar{display:flex;gap:6px;padding:7px 10px;background:#fff;border-bottom:1px solid #dce1e8;flex:none}
+#universalBar input{margin:0;flex:1;min-width:0;padding:9px;border-radius:9px;font-size:13px}
+#universalBar button{background:#233e67;color:#fff;padding:8px 12px;border-radius:9px;font-size:13px}
+
+#mainNav{display:flex;gap:5px;padding:8px 10px 9px;background:#fff;border-bottom:1px solid #dce1e8;overflow-x:auto;flex:none}
+#mainNav button{white-space:nowrap;border-radius:10px;font-weight:650;font-size:13px;padding:10px 11px;background:#edf1f6}
+#mainNav button.selected{background:#233e67;color:#fff}
+.section-screen{flex:1;min-height:0;overflow:auto;padding:14px 14px 35px;background:#f4f5f7}
+.section-screen .pane{background:#fff;border:1px solid #e0e5ed;border-radius:15px;padding:14px;margin-bottom:12px}
+.section-screen h3{font-size:18px;margin:0 0 12px}
+.section-screen h4{margin:12px 0 8px;font-size:14px}
+.rowv{display:flex;align-items:center;gap:9px}.rowv>*{min-width:0}.grow{flex:1}
+.soft{color:#6b788b;font-size:12px}.money{font-size:23px;font-weight:750}
+.metricrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{padding:12px;background:#f4f7fa;border-radius:11px}
+.section-screen input,.section-screen select{margin:4px 0;padding:10px}
+.quick-line{display:flex;gap:8px}.quick-line input{flex:1;min-width:0}
+.section-screen button.primary{background:#233e67;color:#fff}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.chips button{padding:10px 5px;background:#ecf1f7;font-size:12px}
+.itemrow{display:flex;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid #eef0f4;font-size:14px}
+.itemrow:last-child{border-bottom:0}.itemrow input[type=checkbox]{width:21px;height:21px;flex:none}
+.itemrow .completed{text-decoration:line-through;color:#9ba5b5}
+.tiny-delete{padding:6px 9px;font-size:12px;background:#f5edf0;color:#a23a4c}
+.meter-row{padding:6px 0}.meter{height:7px;background:#e9edf1;border-radius:99px;overflow:hidden;margin-top:4px}.meter-fill{height:100%;background:#88b8da;border-radius:99px}
+#budgetView[hidden],#listsView[hidden]{display:none!important}
+#quickOpen{font-size:13px!important}
 </style></head><body>
 <header>
   <div class="titlebar">
@@ -31,7 +60,43 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
   </div>
   <div id="tabs" hidden></div>
 </header>
+
+<nav id="mainNav" aria-label="Разделы приложения">
+ <button id="navTimeline" class="selected" type="button">◷ Ритм дня</button>
+ <button id="navBudget" type="button">₽ Доходы / расходы</button>
+ <button id="navLists" type="button">☑ Купить / сделать</button>
+</nav>
+<div id="universalBar"><input id="universalInput" placeholder="Продукты 1250; купить хлеб; починить кран" aria-label="Быстрый ввод"/><button id="universalSave" type="button">＋</button></div>
 <div id="wrap"><button id="follow" class="active small" hidden>● Сейчас</button><div id="columns" hidden><div id="columnInner"></div></div><div id="scroll"><div id="padTop"></div><div id="track"></div><div id="padBottom"></div></div><div class="line" id="line"><span id="nowlabel"></span></div></div>
+
+<section id="budgetView" class="section-screen" hidden>
+ <div class="pane"><h3>💰 Доходы / расходы</h3><div class="metricrow">
+  <div class="metric"><div class="soft">Доходы за месяц</div><div class="money" id="moneyIncome">0 ₽</div></div>
+  <div class="metric"><div class="soft">Расходы за месяц</div><div class="money" id="moneySpent">0 ₽</div></div>
+ </div><div class="rowv" style="justify-content:space-between;margin-top:12px"><span class="soft">Разница за месяц</span><b id="moneyBalance">0 ₽</b></div></div>
+ <div class="pane"><h3>Записать за пару касаний</h3>
+  <div class="rowv"><select id="moneyKind" aria-label="Тип операции" style="width:116px"><option value="expense">Расход</option><option value="income">Доход</option></select><input id="moneyAmount" type="number" inputmode="decimal" min="0" placeholder="Сумма ₽" style="flex:1"/></div>
+  <div class="soft">Введи сумму и нажми категорию</div><div class="chips" id="categoryChips"></div>
+  <div class="soft" style="margin-top:12px">Или введи сразу: «продукты 1250»</div>
+  <div class="quick-line"><input id="moneyFree" placeholder="Аптека 480"/><button type="button" id="moneyFreeSave" class="primary">＋</button></div>
+  <div id="moneyMessage" class="soft" role="status"></div>
+ </div>
+ <div class="pane"><h3>Расходы по категориям <span class="soft" id="moneyMonth"></span></h3><div id="moneyCategories"></div></div>
+ <div class="pane"><h3>Последние операции</h3><div id="moneyOperations"></div></div>
+ <div class="pane"><h3>Кто кому должен</h3><div id="debtsSummary" class="soft"></div>
+  <div class="rowv"><input id="debtName" placeholder="Имя" style="flex:1"/><input id="debtAmount" type="number" placeholder="₽" style="width:100px"/></div>
+  <div class="rowv"><select id="debtDirection" style="flex:1"><option value="owed">Мне должны</option><option value="owe">Я должен</option></select><button id="debtAdd" type="button" class="primary">Добавить</button></div>
+  <div id="debtEntries"></div>
+ </div>
+</section>
+<section id="listsView" class="section-screen" hidden>
+ <div class="pane"><h3>🛒 Купить / сделать</h3><div class="soft">Записывай сразу несколько пунктов через запятую. Невыполненные сохраняются.</div>
+  <div class="rowv"><select id="listKind" style="width:115px"><option value="buy">Купить</option><option value="do">Сделать</option></select><input id="listAddText" style="flex:1" placeholder="Молоко, хлеб, яйца"/></div>
+  <button id="listAdd" class="primary" style="width:100%;margin-top:6px">＋ Добавить в список</button>
+ </div>
+ <div class="pane"><div class="rowv"><h3 class="grow" style="margin:0">Нужно купить</h3><span id="buyCount" class="soft"></span></div><div id="buyItems"></div></div>
+ <div class="pane"><div class="rowv"><h3 class="grow" style="margin:0">Нужно сделать</h3><span id="doCount" class="soft"></span></div><div id="doItems"></div></div>
+</section>
 <footer><span id="hint"></span><button id="cancel" hidden>Отмена</button></footer>
 <dialog id="quickDlg" aria-label="Быстрый ввод"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0">Быстрая запись</h3><button id="quickClose" type="button">✕</button></div><p style="font-size:13px;color:#64748b;margin:8px 0 12px">Расход: «продукты 1250» или список покупок: «хлеб, молоко»</p><div class="times"><label style="flex:1">Тип записи<select id="quickType"><option value="expense">− Расход</option><option value="buy">＋ Купить</option></select></label></div><textarea id="quickText" rows="2" style="width:100%;min-height:85px;border:1px solid #ccd2dc;border-radius:9px;padding:12px;font:inherit;resize:vertical" placeholder="Продукты 1250"></textarea><button id="quickSave" class="active" type="button" style="width:100%;margin-top:10px">Сохранить запись</button><div id="quickStatus" style="font-size:12px;color:#4d6d88;margin:5px 0"></div><hr style="border:0;border-top:1px solid #dce1e8;margin:15px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>Последние записи</b><button id="quickRefresh" type="button" class="small">Обновить</button></div><div id="quickEntries" style="display:grid;gap:7px;margin-top:10px"></div></dialog>
 <dialog id="dlg"><form id="form"><div class="editor-head"><div class="editor-title"><div class="dlg-caption">Временной промежуток</div><h3 id="range" class="dlg-range"></h3></div><div class="actions"><button type="submit" class="active">Сохранить</button><button type="button" id="remove">Удалить</button><button type="button" id="close">Отмена</button></div></div><label>Название активности для временного промежутка<input id="name" required placeholder="Например, завтрак"></label><div class="times"><label>Начало<input id="start" type="time" required></label><label>Окончание<input id="end" type="time" required></label></div><label><input id="midnight" type="checkbox" style="width:auto"> До конца дня (24:00)</label><label style="display:block"><input id="eventNotify" type="checkbox" style="width:auto"> Звук начала активности</label><div class="sound-row"><select id="startSound"></select><button type="button" id="previewStart">▶</button></div><label style="display:block"><input id="startRepeat" type="checkbox" style="width:auto"> Повторять до подтверждения (до 1 минуты)</label><label style="display:block"><input id="endNotify" type="checkbox" style="width:auto"> Звук окончания активности</label><div class="sound-row"><select id="endSound"></select><button type="button" id="previewEnd">▶</button></div><label style="display:block"><input id="endRepeat" type="checkbox" style="width:auto"> Повторять до подтверждения (до 1 минуты)</label><label class="goal-settings"><input id="goalEvent" type="checkbox"> Учитывать в дневной цели</label><label>Цвет<select id="color"><option value="#f9d99c">Жёлтый</option><option value="#c4e7d0">Зелёный</option><option value="#c9ddfa">Голубой</option><option value="#e8d0f4">Сиреневый</option><option value="#f6c5cc">Розовый</option></select></label><div id="error" role="alert"></div></form></dialog>
@@ -126,7 +191,7 @@ for(let t of store.tabs){if(t.id==='water'||t.name==='Вода'){if(!t.goalIcon)
 const quickLocalKey='ritm_quick_local_v1';
 function quickRead(){try{let raw=window.Android&&Android.getQuickEntries?Android.getQuickEntries():localStorage.getItem(quickLocalKey)||'[]';return JSON.parse(raw)||[]}catch(_){return []}}
 function quickWriteLocal(list){localStorage.setItem(quickLocalKey,JSON.stringify(list))}
-function quickStore(type,value){if(window.Android&&Android.saveQuickEntry){Android.saveQuickEntry(type,value);return}let list=quickRead();for(let part of (type==='buy'?value.split(/[,;\n]/):[value])){let title=part.trim();if(!title)continue;let m=type==='expense'?title.match(/^(.*?)\s+(\d+(?:[.,]\d+)?)\s*₽?$/):null;list.push({id:String(Date.now())+Math.random(),type,title:m?m[1]:title,amount:m?Number(m[2].replace(',','.')):null,done:false,date:new Date().toISOString()})}quickWriteLocal(list)}
+function quickStore(type,value){if(window.Android&&Android.saveQuickEntry){Android.saveQuickEntry(type,value);return}let list=quickRead();for(let part of (['buy','do'].includes(type)?value.split(/[,;\n]/):[value])){let title=part.trim();if(!title)continue;let m=type==='expense'?title.match(/^(.*?)\s+(\d+(?:[.,]\d+)?)\s*₽?$/):null;list.push({id:String(Date.now())+Math.random(),type,title:m?m[1]:title,amount:m?Number(m[2].replace(',','.')):null,done:false,date:new Date().toISOString()})}quickWriteLocal(list)}
 function quickRemove(id){if(window.Android&&Android.deleteQuickEntry)Android.deleteQuickEntry(id);else quickWriteLocal(quickRead().filter(x=>x.id!==id));quickRender()}
 function quickToggle(id,value){if(window.Android&&Android.toggleQuickEntry)Android.toggleQuickEntry(id,value);else quickWriteLocal(quickRead().map(x=>x.id===id?{...x,done:value}:x));quickRender()}
 function quickRender(){let root=$('quickEntries');root.replaceChildren();let items=quickRead();if(!items.length){root.textContent='Пока нет записей';return}let total=items.filter(x=>x.type==='expense'&&Number.isFinite(Number(x.amount))).reduce((sum,x)=>sum+Number(x.amount),0);let summary=document.createElement('div');summary.style.fontSize='12px';summary.style.color='#64748b';summary.textContent='Всего записанных расходов: '+total.toLocaleString('ru-RU')+' ₽';root.append(summary);for(let item of [...items].reverse().slice(0,30)){let row=document.createElement('div');row.className='quick-item'+(item.done?' done':'');if(item.type==='buy'){let cb=document.createElement('input');cb.type='checkbox';cb.checked=!!item.done;cb.style.width='auto';cb.onchange=()=>quickToggle(item.id,cb.checked);row.append(cb)}else{let icon=document.createElement('span');icon.textContent='₽';row.append(icon)}let label=document.createElement('div');label.className='grow';label.textContent=item.title+(item.amount!=null?' · '+Number(item.amount).toLocaleString('ru-RU')+' ₽':'');row.append(label);let del=document.createElement('button');del.type='button';del.textContent='✕';del.title='Удалить';del.onclick=()=>quickRemove(item.id);row.append(del);root.append(row)}}
@@ -136,4 +201,65 @@ $('quickClose').onclick=()=>$('quickDlg').close();
 $('quickRefresh').onclick=quickRender;
 $('quickSave').onclick=()=>{let value=$('quickText').value.trim();if(!value){$('quickStatus').textContent='Введите запись';return}quickStore($('quickType').value,value);$('quickText').value='';$('quickStatus').textContent='Сохранено';quickRender();$('quickText').focus()};
 window.addEventListener('focus',()=>{if($('quickDlg').open)quickRender()});
+
+/* Три самостоятельных раздела на общей базе быстрых записей. */
+let activeSection='timeline';
+const moneyFormat=n=>Number(n||0).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+const incomeKinds=['Зарплата','Подработка','Подарки','Другое'];
+const expenseKinds=['Продукты','Родители','Лекарства','Транспорт','Дом','Прочее'];
+function switchSection(section){
+ activeSection=section;
+ $('wrap').hidden=section!=='timeline';
+ $('budgetView').hidden=section!=='budget';$('listsView').hidden=section!=='lists';
+ $('navTimeline').classList.toggle('selected',section==='timeline');
+ $('navBudget').classList.toggle('selected',section==='budget');
+ $('navLists').classList.toggle('selected',section==='lists');
+ if(section==='timeline'){requestAnimationFrame(()=>{layout();goNow()})}
+ if(section==='budget')renderBudget();if(section==='lists')renderLists();
+}
+$('navTimeline').onclick=()=>switchSection('timeline');
+$('navBudget').onclick=()=>switchSection('budget');
+$('navLists').onclick=()=>switchSection('lists');
+function universalParse(text){let chunks=String(text||'').split(/[;\n]+/).map(t=>t.trim()).filter(Boolean);let recordsToAdd=[];for(let chunk of chunks){
+  let purchase=chunk.match(/^(?:купить|возьми|взять|заказать)\s+(.+)$/i);
+  let todo=chunk.match(/^(?:сделать|починить|позвонить|не забыть|проверить)\s+(.+)$/i);
+  let incoming=chunk.match(/^(?:доход|получил|зарплата|подработка)[:\s]+(.+\d.*)$/i);
+  if(purchase){recordsToAdd.push(['buy',purchase[1]])}
+  else if(todo){recordsToAdd.push(['do',todo[1]])}
+  else if(incoming){recordsToAdd.push(['income',incoming[1]])}
+  else if(/\d/.test(chunk)&&/^(?:.*?\s+)?\d+(?:[.,]\d+)?\s*(?:₽|руб(?:лей)?|р\.?)?$/i.test(chunk)){recordsToAdd.push(['expense',chunk])}
+  else recordsToAdd.push(['do',chunk]);
+}return recordsToAdd}
+$('universalSave').onclick=()=>{let v=$('universalInput').value.trim();if(!v)return;let chunks=universalParse(v);for(let [kind,text] of chunks)addRecord(kind,text);$('universalInput').value='';if(activeSection==='budget')renderBudget();if(activeSection==='lists')renderLists();};
+$('universalInput').addEventListener('keydown',e=>{if(e.key==='Enter'){$('universalSave').click()}});
+function addRecord(kind,text){let val=String(text||'').trim();if(!val)return false;quickStore(kind,val);return true}
+function detectCategory(title){let t=String(title||'').toLowerCase();
+ if(/продукт|еда|магазин|супермаркет|молок|хлеб|пятёроч|перекрёст|вкусвилл/.test(t))return 'Продукты';
+ if(/родител|мам|пап/.test(t))return 'Родители';
+ if(/апте|лекар|таблет|витамин|врач/.test(t))return 'Лекарства';
+ if(/такси|метро|бензин|авто|парков/.test(t))return 'Транспорт';
+ if(/дом|квартир|коммунал|ремонт/.test(t))return 'Дом';
+ return title||'Прочее';
+}
+function records(){return quickRead().filter(r=>r&&typeof r==='object')}
+function makeNode(tag,cls,text){let node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=String(text);return node}
+function budgetRow(r){let row=makeNode('div','itemrow');let desc=makeNode('div','grow');desc.append(makeNode('div','',r.title||'Без названия'),makeNode('div','soft',new Date(r.date||Date.now()).toLocaleDateString('ru-RU')));row.append(desc,makeNode('b','',moneyFormat(r.amount)));let del=makeNode('button','tiny-delete','✕');del.type='button';del.setAttribute('aria-label','Удалить операцию');del.onclick=()=>{if(confirm('Удалить эту запись?')){quickRemove(r.id);renderBudget()}};row.append(del);return row}
+function renderChips(){let root=$('categoryChips');root.replaceChildren();for(let cat of ($('moneyKind').value==='income'?incomeKinds:expenseKinds)){
+ let b=makeNode('button','',cat);b.type='button';b.onclick=()=>{let n=Number(String($('moneyAmount').value).replace(',','.'));if(!Number.isFinite(n)||n<=0){$('moneyMessage').textContent='Сначала введи сумму';$('moneyAmount').focus();return}addRecord($('moneyKind').value,cat+' '+n);$('moneyAmount').value='';$('moneyMessage').textContent='Добавлено: '+cat+' · '+moneyFormat(n);renderBudget()};root.append(b)
+}}
+$('moneyKind').onchange=renderChips;
+$('moneyFreeSave').onclick=()=>{let str=$('moneyFree').value.trim();if(addRecord($('moneyKind').value,str)){$('moneyFree').value='';$('moneyMessage').textContent='Операция сохранена';renderBudget()}else $('moneyMessage').textContent='Введи операцию и сумму'};
+$('moneyFree').addEventListener('keydown',e=>{if(e.key==='Enter')$('moneyFreeSave').click()});
+function renderBudget(){renderChips();let all=records();let month=new Date().toISOString().slice(0,7);let ops=all.filter(r=>['expense','income'].includes(r.type)&&String(r.date||'').slice(0,7)===month&&Number.isFinite(Number(r.amount))&&r.amount!==null);let exp=ops.filter(r=>r.type==='expense'),inc=ops.filter(r=>r.type==='income');let sum=a=>a.reduce((n,r)=>n+Number(r.amount||0),0);let spent=sum(exp),earned=sum(inc);$('moneyIncome').textContent=moneyFormat(earned);$('moneySpent').textContent=moneyFormat(spent);$('moneyBalance').textContent=moneyFormat(earned-spent);$('moneyMonth').textContent=new Date().toLocaleDateString('ru-RU',{month:'long',year:'numeric'});let byCat={};for(let r of exp){let c=detectCategory(r.title);byCat[c]=(byCat[c]||0)+Number(r.amount)}let croot=$('moneyCategories');croot.replaceChildren();for(let [cat,value] of Object.entries(byCat).sort((a,b)=>b[1]-a[1])){let item=makeNode('div','meter-row');let title=makeNode('div','rowv');title.append(makeNode('span','grow',cat),makeNode('b','',moneyFormat(value)));let meter=makeNode('div','meter');let fill=makeNode('div','meter-fill');fill.style.width=(spent?value/spent*100:0)+'%';meter.append(fill);item.append(title,meter);croot.append(item)}if(!exp.length)croot.append(makeNode('div','soft','Пока нет расходов за месяц'));let recent=$('moneyOperations');recent.replaceChildren();for(let r of all.filter(r=>['expense','income'].includes(r.type)).slice(-20).reverse())recent.append(budgetRow(r));if(!recent.children.length)recent.append(makeNode('div','soft','Пока нет операций'));renderDebts()}
+function listItem(r){let row=makeNode('div','itemrow');let check=document.createElement('input');check.type='checkbox';check.checked=!!r.done;check.setAttribute('aria-label','Выполнено: '+(r.title||''));check.onchange=()=>{quickToggle(r.id,check.checked);renderLists()};let desc=makeNode('span','grow'+(r.done?' completed':''),r.title||'Без названия');let del=makeNode('button','tiny-delete','✕');del.type='button';del.onclick=()=>{quickRemove(r.id);renderLists()};row.append(check,desc,del);return row}
+function renderLists(){let all=records();for(let [kind,rootid,counter] of [['buy','buyItems','buyCount'],['do','doItems','doCount']]){let items=all.filter(r=>r.type===kind);let root=$(rootid);root.replaceChildren();for(let r of [...items].sort((a,b)=>Number(!!a.done)-Number(!!b.done)))root.append(listItem(r));if(!items.length)root.append(makeNode('div','soft','Список пуст'));$(counter).textContent=items.filter(r=>r.done).length+' из '+items.length}}
+$('listAdd').onclick=()=>{let s=$('listAddText').value;if(addRecord($('listKind').value,s)){$('listAddText').value='';renderLists()}};
+$('listAddText').addEventListener('keydown',e=>{if(e.key==='Enter')$('listAdd').click()});
+const debtKey='ritm_debts_v1';
+function readDebts(){try{return JSON.parse(localStorage.getItem(debtKey)||'[]')}catch(_){return []}}
+function writeDebts(a){localStorage.setItem(debtKey,JSON.stringify(a));renderDebts()}
+$('debtAdd').onclick=()=>{let name=$('debtName').value.trim(),amount=Number($('debtAmount').value);if(!name||!(amount>0))return;let debts=readDebts();debts.push({id:'debt'+Date.now(),name,amount,direction:$('debtDirection').value});writeDebts(debts);$('debtName').value='';$('debtAmount').value=''};
+function renderDebts(){let debts=readDebts(),a=debts.filter(d=>d.direction==='owed').reduce((s,d)=>s+d.amount,0),b=debts.filter(d=>d.direction==='owe').reduce((s,d)=>s+d.amount,0);$('debtsSummary').textContent='Мне должны: '+moneyFormat(a)+' · Я должен: '+moneyFormat(b);let root=$('debtEntries');root.replaceChildren();for(let d of debts){let row=makeNode('div','itemrow');let name=makeNode('div','grow');name.append(makeNode('div','',d.name),makeNode('div','soft',d.direction==='owed'?'Мне должны':'Я должен'));row.append(name,makeNode('b','',moneyFormat(d.amount)));let pay=makeNode('button','small','Вернули / отдал');pay.type='button';pay.onclick=()=>{let value=prompt('Сколько погашено?',String(d.amount));if(value===null)return;let n=Number(value.replace(',','.'));if(!(n>0)||n>d.amount)return alert('Введите сумму не больше остатка долга');writeDebts(readDebts().map(x=>x.id===d.id?{...x,amount:Math.round((x.amount-n)*100)/100}:x).filter(x=>x.amount>0))};row.append(pay);root.append(row)}if(!debts.length)root.append(makeNode('div','soft','Долгов пока нет'))}
+window.addEventListener('focus',()=>{if(activeSection==='budget')renderBudget();if(activeSection==='lists')renderLists()});
+renderChips();
 </script></body></html>

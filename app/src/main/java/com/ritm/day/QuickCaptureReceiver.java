@@ -32,14 +32,14 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         JSONArray items=read(ctx);String value=content==null?"":content.trim();
         if(value.isEmpty())return "Пустая запись";
         String stamp=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.US).format(new Date());
-        String[] chunks=type.equals("buy")?value.split("[,;\\n]"):new String[]{value};
+        String[] chunks=(type.equals("buy")||type.equals("do"))?value.split("[,;\\n]"):new String[]{value};
         int count=0;
         for(String chunk:chunks){
             String text=chunk.trim();if(text.isEmpty())continue;
             JSONObject record=new JSONObject();
             try{
                 record.put("id",UUID.randomUUID().toString());record.put("type",type);record.put("date",stamp);
-                if(type.equals("expense")){
+                if(type.equals("expense")||type.equals("income")){
                     java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("^(.*?)[\\s:]+(\\d+(?:[.,]\\d{1,2})?)\\s*(?:₽|р\\.?|руб\\.?)?$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
                     if(!matcher.matches()){
                         matcher=java.util.regex.Pattern.compile("^(\\d+(?:[.,]\\d{1,2})?)\\s*(?:₽|р\\.?|руб\\.?)?\\s+(.+)$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
