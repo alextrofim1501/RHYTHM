@@ -1,0 +1,117 @@
+package com.ritm.day;
+
+import android.app.*;
+import android.content.*;
+import android.os.*;
+import android.text.TextUtils;
+import org.json.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
+    public static final String CHANNEL="ritm_quick_capture_1";
+    public static final int NOTIFICATION_ID=41207;
+    private static final String KEY="quick_records";
+    public static final String INPUT="quick_text";
+
+    static void ensureChannel(Context ctx){
+        if(Build.VERSION.SDK_INT>=26){
+            NotificationManager nm=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationChannel ch=new NotificationChannel(CHANNEL,"Быстрая запись",NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("Быстрый доступ к записям расходов и покупок");
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            ch.setSound(null,null);
+            nm.createNotificationChannel(ch);
+        }
+    }
+    public static JSONArray read(Context ctx){
+        try{return new JSONArray(ctx.getSharedPreferences("quick_capture",0).getString(KEY,"[]"));}
+        catch(Exception ex){return new JSONArray();}
+    }
+    public static synchronized String save(Context ctx,String type,String content){
+        JSONArray items=read(ctx);String value=content==null?"":content.trim();
+        if(value.isEmpty())return "Пустая запись";
+        String stamp=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.US).format(new Date());
+        String[] chunks=type.equals("buy")?value.split("[,;\\n]"):new String[]{value};
+        int count=0;
+        for(String chunk:chunks){
+            String text=chunk.trim();if(text.isEmpty())continue;
+            JSONObject record=new JSONObject();
+            try{
+                record.put("id",UUID.randomUUID().toString());record.put("type",type);record.put("date",stamp);
+                if(type.equals("expense")){
+                    java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("^(.*?)[\\s:]+(\\d+(?:[.,]\\d{1,2})?)\\s*(?:₽|р\\.?|руб\\.?)?$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
+                    if(!matcher.matches()){
+                        matcher=java.util.regex.Pattern.compile("^(\\d+(?:[.,]\\d{1,2})?)\\s*(?:₽|р\\.?|руб\\.?)?\\s+(.+)$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
+                        if(matcher.matches()){
+                            record.put("amount",Double.parseDouble(matcher.group(1).replace(',','.')));
+                            record.put("title",matcher.group(2).trim());
+                        }else{
+                            record.put("title",text);record.put("amount",JSONObject.NULL);
+                        }
+                    }else{
+                        record.put("title",matcher.group(1).trim());
+                        record.put("amount",Double.parseDouble(matcher.group(2).replace(',','.')));
+                    }
+                }else{
+                    record.put("title",text.replaceFirst("(?i)^купить\\s+",""));
+                    record.put("done",false);
+                }
+                items.put(record);count++;
+            }catch(Exception ignored){}
+        }
+        ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).apply();
+        return "Добавлено: "+count;
+    }
+    public static synchronized void delete(Context ctx,String id){
+        JSONArray src=read(ctx),dst=new JSONArray();
+        for(int i=0;i<src.length();i++){
+            JSONObject o=src.optJSONObject(i);
+            if(o!=null&&!id.equals(o.optString("id")))dst.put(o);
+        }
+        ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,dst.toString()).apply();
+    }
+    public static synchronized void toggle(Context ctx,String id,boolean done){
+        JSONArray src=read(ctx);
+        for(int i=0;i<src.length();i++){
+            JSONObject o=src.optJSONObject(i);
+            if(o!=null&&id.equals(o.optString("id"))){try{o.put("done",done);}catch(Exception ignored){}}
+        }
+        ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,src.toString()).apply();
+    }
+    public static void show(Context ctx){
+        ensureChannel(ctx);
+        NotificationManager manager=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        Intent openIntent=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("quickOpen",true);
+        PendingIntent open=PendingIntent.getActivity(ctx,41209,openIntent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(ctx,CHANNEL):new Notification.Builder(ctx);
+        builder.setSmallIcon(android.R.drawable.ic_menu_edit)
+            .setContentTitle("Ритм дня · Быстрая запись")
+            .setContentText("Расход или покупка за пару касаний")
+            .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
+            .setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(false)
+            .setPriority(Notification.PRIORITY_LOW);
+        for(String type:new String[]{"expense","buy"}){
+            String label=type.equals("expense")?"− Расход":"＋ Купить";
+            Intent input=new Intent(ctx,QuickCaptureReceiver.class).setAction("com.ritm.day.QUICK_SAVE").putExtra("type",type);
+            PendingIntent pi=PendingIntent.getBroadcast(ctx,type.equals("expense")?41210:41211,input,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
+            RemoteInput reply=new RemoteInput.Builder(INPUT).setLabel(type.equals("expense")?"Продукты 1250":"Хлеб, молоко").build();
+            Notification.Action act=new Notification.Action.Builder(android.R.drawable.ic_menu_edit,label,pi).addRemoteInput(reply).build();
+            builder.addAction(act);
+        }
+        try{manager.notify(NOTIFICATION_ID,builder.build());}catch(SecurityException ignored){}
+    }
+    @Override public void onReceive(Context ctx,Intent intent){
+        String action=intent==null?"":intent.getAction();
+        if(Intent.ACTION_BOOT_COMPLETED.equals(action)||"com.ritm.day.SHOW_QUICK".equals(action)){
+            show(ctx);return;
+        }
+        if(!"com.ritm.day.QUICK_SAVE".equals(action))return;
+        Bundle input=RemoteInput.getResultsFromIntent(intent);
+        if(input==null)return;
+        CharSequence value=input.getCharSequence(INPUT);
+        if(value==null||TextUtils.isEmpty(value.toString().trim()))return;
+        save(ctx,intent.getStringExtra("type")!=null?intent.getStringExtra("type"):"buy",value.toString());
+        show(ctx);
+    }
+}
