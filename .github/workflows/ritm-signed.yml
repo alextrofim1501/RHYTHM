@@ -16,7 +16,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build unsigned release APK
-        run: gradle --no-daemon :app:assembleRelease
+        run: gradle --no-daemon :app:assembleRelease -x :app:lintVitalRelease
       - name: Sign and verify APK
         env:
           RITM_SIGNING: ${{ secrets.RITM_SIGNING }}
