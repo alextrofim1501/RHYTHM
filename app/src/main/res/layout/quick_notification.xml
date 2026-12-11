@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:id="@+id/quick_expense" android:layout_width="match_parent" android:layout_height="24dp" android:gravity="center_vertical" android:text="−  Записать расход…" android:textSize="14sp" android:textColor="?android:attr/textColorPrimary" />
+    <TextView android:id="@+id/quick_buy" android:layout_width="match_parent" android:layout_height="24dp" android:gravity="center_vertical" android:text="＋  Что нужно купить…" android:textSize="14sp" android:textColor="?android:attr/textColorPrimary" />
+</LinearLayout>

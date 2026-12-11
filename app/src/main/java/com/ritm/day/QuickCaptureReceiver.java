@@ -93,6 +93,16 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             .setPriority(Notification.PRIORITY_DEFAULT).setSound(null);
         boolean unlocked=Build.VERSION.SDK_INT<24||((UserManager)ctx.getSystemService(Context.USER_SERVICE)).isUserUnlocked();
         if(!unlocked)builder.setContentText("Разблокируйте телефон один раз после перезагрузки");
+        if(unlocked && Build.VERSION.SDK_INT>=24){
+            android.widget.RemoteViews compact=new android.widget.RemoteViews(ctx.getPackageName(),R.layout.quick_notification);
+            for(String type:new String[]{"expense","buy"}){
+                boolean expense=type.equals("expense");
+                Intent direct=new Intent(ctx,QuickInputActivity.class).putExtra("type",type);
+                PendingIntent tap=PendingIntent.getActivity(ctx,expense?41220:41221,direct,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                compact.setOnClickPendingIntent(expense?R.id.quick_expense:R.id.quick_buy,tap);
+            }
+            builder.setCustomContentView(compact).setStyle(new Notification.DecoratedCustomViewStyle());
+        }
         if(unlocked)for(String type:new String[]{"expense","buy"}){
             String label=type.equals("expense")?"− Расход":"＋ Купить";
             Intent input=new Intent(ctx,QuickCaptureReceiver.class).setAction("com.ritm.day.QUICK_SAVE").putExtra("type",type);
