@@ -1,0 +1,53 @@
+name: Ritm - signed APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build unsigned release APK
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Sign and verify APK
+        env:
+          RITM_SIGNING: ${{ secrets.RITM_SIGNING }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          export SIGN_WORK="$work"
+          python3 - <<'PY'
+          import os, json, base64, pathlib
+          raw = os.environ.get('RITM_SIGNING', '')
+          if not raw:
+              raise SystemExit('Missing repository secret RITM_SIGNING')
+          data = json.loads(raw)
+          folder = pathlib.Path(os.environ['SIGN_WORK'])
+          (folder / 'ritm.p12').write_bytes(base64.b64decode(data['keystore'], validate=True))
+          (folder / 'password').write_text(data['password'] + '\n')
+          PY
+          unset RITM_SIGNING
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [ ! -x "$tools/apksigner" ]; then
+            sdkmanager 'build-tools;35.0.0'
+          fi
+          mkdir -p signed-output
+          "$tools/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$work/aligned.apk"
+          "$tools/apksigner" sign --ks "$work/ritm.p12" --ks-type PKCS12 --ks-key-alias ritm --ks-pass "file:$work/password" --key-pass "file:$work/password" --out signed-output/ritm-signed.apk "$work/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs signed-output/ritm-signed.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ritm-signed-apk
+          path: signed-output/ritm-signed.apk
+          if-no-files-found: error
