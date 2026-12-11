@@ -9,7 +9,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
-    public static final String CHANNEL="ritm_quick_capture_1";
+    public static final String CHANNEL="ritm_quick_capture_2";
     public static final int NOTIFICATION_ID=41207;
     private static final String KEY="quick_records";
     public static final String INPUT="quick_text";
@@ -17,7 +17,7 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
     static void ensureChannel(Context ctx){
         if(Build.VERSION.SDK_INT>=26){
             NotificationManager nm=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel ch=new NotificationChannel(CHANNEL,"Быстрая запись",NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch=new NotificationChannel(CHANNEL,"Быстрая запись",NotificationManager.IMPORTANCE_DEFAULT);
             ch.setDescription("Быстрый доступ к записям расходов и покупок");
             ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             ch.setSound(null,null);
@@ -90,8 +90,10 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             .setContentText("Расход или покупка за пару касаний")
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(false)
-            .setPriority(Notification.PRIORITY_LOW);
-        for(String type:new String[]{"expense","buy"}){
+            .setPriority(Notification.PRIORITY_DEFAULT).setSound(null);
+        boolean unlocked=Build.VERSION.SDK_INT<24||((UserManager)ctx.getSystemService(Context.USER_SERVICE)).isUserUnlocked();
+        if(!unlocked)builder.setContentText("Разблокируйте телефон один раз после перезагрузки");
+        if(unlocked)for(String type:new String[]{"expense","buy"}){
             String label=type.equals("expense")?"− Расход":"＋ Купить";
             Intent input=new Intent(ctx,QuickCaptureReceiver.class).setAction("com.ritm.day.QUICK_SAVE").putExtra("type",type);
             PendingIntent pi=PendingIntent.getBroadcast(ctx,type.equals("expense")?41210:41211,input,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
@@ -103,10 +105,11 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
     }
     @Override public void onReceive(Context ctx,Intent intent){
         String action=intent==null?"":intent.getAction();
-        if(Intent.ACTION_BOOT_COMPLETED.equals(action)||"com.ritm.day.SHOW_QUICK".equals(action)){
+        if(Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)||Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)||"com.ritm.day.SHOW_QUICK".equals(action)){
             show(ctx);return;
         }
         if(!"com.ritm.day.QUICK_SAVE".equals(action))return;
+        if(Build.VERSION.SDK_INT>=24&&!((UserManager)ctx.getSystemService(Context.USER_SERVICE)).isUserUnlocked())return;
         Bundle input=RemoteInput.getResultsFromIntent(intent);
         if(input==null)return;
         CharSequence value=input.getCharSequence(INPUT);
