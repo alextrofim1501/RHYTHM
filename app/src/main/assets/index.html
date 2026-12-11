@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.22</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.23</title><style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{display:flex;flex-direction:column;font:16px system-ui;background:#f4f5f7;color:#202938}
 header{flex:none;padding:12px 16px 10px;background:white;z-index:5;border-bottom:1px solid #dce1e8}
 .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.titlebar h2{margin:0;font-size:23px}.spacer{flex:1}.clock{font-size:18px;font-weight:600;color:#203049}
@@ -64,7 +64,7 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
     
     <div class="spacer"></div>
     <button id="quickOpen" type="button" class="small" style="background:#233e67;color:white;padding:8px 10px">＋ Записать</button>
-    <div id="clock" class="clock"></div>
+    <div id="clock" class="clock">0.23</div>
   </div>
   <div id="tabs" hidden></div>
 </header>
@@ -184,7 +184,7 @@ $('remove').onclick=()=>{draftTab.events=draftTab.events.filter(x=>x.id!==draft.
 sc.addEventListener('pointerdown',e=>{if(!drag&&!hold)down={y:e.clientY,x:e.clientX}});sc.addEventListener('pointermove',e=>{if(!drag&&!hold&&down&&Math.abs(e.clientY-down.y)>8){mode(false);ignoreUntil=Date.now()+400}});sc.addEventListener('pointercancel',()=>{if(down){mode(false);ignoreUntil=Date.now()+400}down=null});sc.addEventListener('pointerup',()=>down=null);sc.addEventListener('wheel',()=>mode(false),{passive:true});
 function addTimeline(){askName('Новый таймлайн','',name=>{store.tabs.push({id:'tab'+Date.now(),name,events:[],notify:true});save();sc.scrollLeft=sc.scrollWidth;})}
 tr.onclick=e=>{if(Date.now()<ignoreUntil)return;let x=e.clientX-tr.getBoundingClientRect().left;let sw=Math.max(180,Math.max(1,...summaryEntries().map(x=>x.lane+1))*72+10);let i=Math.floor((x-54-sw)/150);if(i===store.tabs.length)return;let tab=store.tabs[i];if(!tab)return;let m=clamp(snap((e.clientY-tr.getBoundingClientRect().top)/px),0,1440);mode(false);if(first===null||firstTab!==tab){first=m;firstTab=tab;render();hint()}else if(m!==first){let a=first;first=null;firstTab=null;render();hint();open({start:Math.min(a,m),end:Math.max(a,m)},tab)}};
-function tick(){if(!drag&&!hold&&refreshGoals())render();$('wrap').style.setProperty('--head-height',$('columns').offsetHeight+'px');let m=minute(),d=new Date();$('clock').textContent=fmt(Math.floor(m)); if(live)sc.scrollTop=Math.max(0,m*px-sc.clientHeight/2); line(); for(let e of reminderEvents()){let t=new Date(d);t.setHours(0,0,0,0);t.setMinutes(e.start);let key=t.toDateString()+'|'+e.id;if(!window.Android&&t.getTime()>last&&t.getTime()<=Date.now()&&!fired.has(key)){fired.add(key);navigator.vibrate?.([400,200,400]);new Audio('sounds/'+e.sound+'.wav').play().catch(()=>{})}} last=Date.now()}
+function tick(){if(!drag&&!hold&&refreshGoals())render();$('wrap').style.setProperty('--head-height',$('columns').offsetHeight+'px');let m=minute(),d=new Date(); if(live)sc.scrollTop=Math.max(0,m*px-sc.clientHeight/2); line(); for(let e of reminderEvents()){let t=new Date(d);t.setHours(0,0,0,0);t.setMinutes(e.start);let key=t.toDateString()+'|'+e.id;if(!window.Android&&t.getTime()>last&&t.getTime()<=Date.now()&&!fired.has(key)){fired.add(key);navigator.vibrate?.([400,200,400]);new Audio('sounds/'+e.sound+'.wav').play().catch(()=>{})}} last=Date.now()}
 sc.addEventListener('scroll',()=>{$('columns').scrollLeft=sc.scrollLeft;line()}); window.addEventListener('resize',layout); document.addEventListener('visibilitychange',()=>{if(!document.hidden){mode(true);layout();goNow()}}); window.addEventListener('pageshow',()=>{mode(true);layout();goNow()});
 const sounds={default:'Обычный сигнал',play:'Весёлое начало',finish:'Игра окончена',gentle:'Мягкий звон',chime:'Колокольчики',water:'Капли воды'};
 for(let id of ['startSound','endSound'])for(let [v,n] of Object.entries(sounds)){let o=document.createElement('option');o.value=v;o.textContent=n;$(id).append(o)}
@@ -282,6 +282,18 @@ function readDebts(){try{return JSON.parse(localStorage.getItem(debtKey)||'[]')}
 function writeDebts(a){localStorage.setItem(debtKey,JSON.stringify(a));renderDebts()}
 $('debtAdd').onclick=()=>{let name=$('debtName').value.trim(),amount=Number($('debtAmount').value);if(!name||!(amount>0))return;let debts=readDebts();debts.push({id:'debt'+Date.now(),name,amount,direction:$('debtDirection').value});writeDebts(debts);$('debtName').value='';$('debtAmount').value=''};
 function renderDebts(){let debts=readDebts(),a=debts.filter(d=>d.direction==='owed').reduce((s,d)=>s+d.amount,0),b=debts.filter(d=>d.direction==='owe').reduce((s,d)=>s+d.amount,0);$('debtsSummary').textContent='Мне должны: '+moneyFormat(a)+' · Я должен: '+moneyFormat(b);let root=$('debtEntries');root.replaceChildren();for(let d of debts){let row=makeNode('div','itemrow');let name=makeNode('div','grow');name.append(makeNode('div','',d.name),makeNode('div','soft',d.direction==='owed'?'Мне должны':'Я должен'));row.append(name,makeNode('b','',moneyFormat(d.amount)));let pay=makeNode('button','small','Вернули / отдал');pay.type='button';pay.onclick=()=>{let value=prompt('Сколько погашено?',String(d.amount));if(value===null)return;let n=Number(value.replace(',','.'));if(!(n>0)||n>d.amount)return alert('Введите сумму не больше остатка долга');writeDebts(readDebts().map(x=>x.id===d.id?{...x,amount:Math.round((x.amount-n)*100)/100}:x).filter(x=>x.amount>0))};row.append(pay);root.append(row)}if(!debts.length)root.append(makeNode('div','soft','Долгов пока нет'))}
-window.addEventListener('focus',()=>{if(activeSection==='budget')renderBudget();if(activeSection==='lists')renderLists()});
+window.addEventListener('focus',()=>{if(activeSection==='budget')renderBudget();if(activeSection==='lists'&&!$('listsView').contains(document.activeElement))renderLists()});
+window.openQuickSection=function(target){
+ if(target==='general'){window.openQuickCapture();return true}
+ if($('quickDlg').open)$('quickDlg').close();
+ let field;
+ if(target==='expense'){
+  $('moneyKind').value='expense';catPath=[];renderChips();setSection('budget');field=$('moneyAmount');
+ }else if(target==='buy'){
+  setSection('lists');field=$('buyItems').querySelector('.tree-new input');
+ }else return false;
+ if(!field)return false;
+ field.focus();field.scrollIntoView({block:'nearest'});return document.activeElement===field;
+};
 renderChips();
 </script></body></html>

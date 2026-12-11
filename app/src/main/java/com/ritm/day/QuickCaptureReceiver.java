@@ -97,7 +97,7 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             android.widget.RemoteViews compact=new android.widget.RemoteViews(ctx.getPackageName(),R.layout.quick_notification);
             for(String type:new String[]{"expense","buy"}){
                 boolean expense=type.equals("expense");
-                Intent direct=new Intent(ctx,QuickInputActivity.class).putExtra("type",type);
+                Intent direct=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("quickSection",type);
                 PendingIntent tap=PendingIntent.getActivity(ctx,expense?41220:41221,direct,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                 compact.setOnClickPendingIntent(expense?R.id.quick_expense:R.id.quick_buy,tap);
             }
@@ -105,10 +105,9 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         }
         if(unlocked)for(String type:new String[]{"expense","buy"}){
             String label=type.equals("expense")?"− Расход":"＋ Купить";
-            Intent input=new Intent(ctx,QuickCaptureReceiver.class).setAction("com.ritm.day.QUICK_SAVE").putExtra("type",type);
-            PendingIntent pi=PendingIntent.getBroadcast(ctx,type.equals("expense")?41210:41211,input,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
-            RemoteInput reply=new RemoteInput.Builder(INPUT).setLabel(type.equals("expense")?"Продукты 1250":"Хлеб, молоко").build();
-            Notification.Action act=new Notification.Action.Builder(android.R.drawable.ic_menu_edit,label,pi).addRemoteInput(reply).build();
+            Intent input=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("quickSection",type);
+            PendingIntent pi=PendingIntent.getActivity(ctx,type.equals("expense")?41210:41211,input,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            Notification.Action act=new Notification.Action.Builder(android.R.drawable.ic_menu_edit,label,pi).build();
             builder.addAction(act);
         }
         try{manager.notify(NOTIFICATION_ID,builder.build());}catch(SecurityException ignored){}
