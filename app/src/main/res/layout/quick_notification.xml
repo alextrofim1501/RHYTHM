@@ -21,12 +21,12 @@
         android:textColor="?android:attr/textColorPrimary"
         android:textSize="12sp" />
 
-    <View
+    <TextView
         android:id="@+id/quick_divider"
         android:layout_width="1dp"
         android:layout_height="24dp"
         android:layout_gravity="center_vertical"
-        android:background="#55FFFFFF" />
+        android:background="#66888888" />
 
     <TextView
         android:id="@+id/quick_buy"
