@@ -35,7 +35,8 @@ jobs:
           data = json.loads(raw)
           folder = pathlib.Path(os.environ['SIGN_WORK'])
           (folder / 'ritm.p12').write_bytes(base64.b64decode(data['keystore'], validate=True))
-          (folder / 'password').write_text(data['password'] + '\n')
+          (folder / 'store-password').write_text(data['password'] + '\n')
+          (folder / 'key-password').write_text(data['password'] + '\n')
           PY
           unset RITM_SIGNING
           tools="$ANDROID_HOME/build-tools/35.0.0"
@@ -44,7 +45,7 @@ jobs:
           fi
           mkdir -p signed-output
           "$tools/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$work/aligned.apk"
-          "$tools/apksigner" sign --ks "$work/ritm.p12" --ks-type PKCS12 --ks-key-alias ritm --ks-pass "file:$work/password" --key-pass "file:$work/password" --out signed-output/ritm-signed.apk "$work/aligned.apk"
+          "$tools/apksigner" sign --ks "$work/ritm.p12" --ks-type PKCS12 --ks-key-alias ritm --ks-pass "file:$work/store-password" --key-pass "file:$work/key-password" --out signed-output/ritm-signed.apk "$work/aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs signed-output/ritm-signed.apk
       - uses: actions/upload-artifact@v4
         with:
