@@ -60,7 +60,7 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
                 items.put(record);count++;
             }catch(Exception ignored){}
         }
-        ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).apply();
+        ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();
         return "Добавлено: "+count;
     }
     public static synchronized void delete(Context ctx,String id){
@@ -69,7 +69,7 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             JSONObject o=src.optJSONObject(i);
             if(o!=null&&!id.equals(o.optString("id")))dst.put(o);
         }
-        ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,dst.toString()).apply();
+        ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,dst.toString()).commit();
     }
     public static synchronized void toggle(Context ctx,String id,boolean done){
         JSONArray src=read(ctx);
@@ -77,7 +77,7 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             JSONObject o=src.optJSONObject(i);
             if(o!=null&&id.equals(o.optString("id"))){try{o.put("done",done);}catch(Exception ignored){}}
         }
-        ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,src.toString()).apply();
+        ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,src.toString()).commit();
     }
     public static void show(Context ctx){
         ensureChannel(ctx);

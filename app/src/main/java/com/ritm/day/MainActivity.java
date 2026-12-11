@@ -16,6 +16,8 @@ public class MainActivity extends Activity {
  }
  @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused&&quickWeb!=null)quickWeb.post(()->dispatchQuick());}
 
+ @JavascriptInterface public String readAppData(String key){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).getString(key,null);}
+ @JavascriptInterface public boolean writeAppData(String key,String value){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).edit().putString(key,value).commit();}
  @JavascriptInterface public String getQuickEntries(){return QuickCaptureReceiver.read(this).toString();}
  @JavascriptInterface public String saveQuickEntry(String type,String text){return QuickCaptureReceiver.save(this,type,text);}
  @JavascriptInterface public void deleteQuickEntry(String id){QuickCaptureReceiver.delete(this,id);}
