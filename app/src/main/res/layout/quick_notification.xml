@@ -1,4 +1,46 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-    <TextView android:id="@+id/quick_expense" android:layout_width="match_parent" android:layout_height="20dp" android:gravity="center_vertical" android:includeFontPadding="false" android:singleLine="true" android:text="−  Записать расход…" android:textSize="13sp" android:textColor="?android:attr/textColorPrimary" />
-    <TextView android:id="@+id/quick_buy" android:layout_width="match_parent" android:layout_height="20dp" android:gravity="center_vertical" android:includeFontPadding="false" android:singleLine="true" android:text="＋  Что нужно купить…" android:textSize="13sp" android:textColor="?android:attr/textColorPrimary" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingStart="2dp"
+    android:paddingEnd="2dp"
+    android:baselineAligned="false">
+
+    <TextView
+        android:id="@+id/quick_expense"
+        android:layout_width="0dp"
+        android:layout_height="28dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:gravity="center_vertical|start"
+        android:includeFontPadding="false"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:singleLine="true"
+        android:text="− Расход"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="12sp" />
+
+    <View
+        android:id="@+id/quick_divider"
+        android:layout_width="1dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center_vertical"
+        android:background="#55FFFFFF" />
+
+    <TextView
+        android:id="@+id/quick_buy"
+        android:layout_width="0dp"
+        android:layout_height="28dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:gravity="center_vertical|start"
+        android:includeFontPadding="false"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:singleLine="true"
+        android:text="＋ Купить"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="12sp" />
+
 </LinearLayout>
