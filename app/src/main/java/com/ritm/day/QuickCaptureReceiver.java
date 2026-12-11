@@ -63,6 +63,18 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();
         return "Добавлено: "+count;
     }
+    public static synchronized boolean renameCategory(Context ctx,String type,String before,String after){
+        JSONArray items=read(ctx);
+        try{
+            for(int i=0;i<items.length();i++){
+                JSONObject item=items.optJSONObject(i);
+                if(item==null||!type.equals(item.optString("type")))continue;
+                String title=item.optString("title");
+                if(title.equals(before)||title.startsWith(before+" / "))item.put("title",after+title.substring(before.length()));
+            }
+            return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();
+        }catch(Exception e){return false;}
+    }
     public static synchronized void delete(Context ctx,String id){
         JSONArray src=read(ctx),dst=new JSONArray();
         for(int i=0;i<src.length();i++){

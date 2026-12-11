@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
  @JavascriptInterface public boolean writeAppData(String key,String value){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).edit().putString(key,value).commit();}
  @JavascriptInterface public String getQuickEntries(){return QuickCaptureReceiver.read(this).toString();}
  @JavascriptInterface public String saveQuickEntry(String type,String text){return QuickCaptureReceiver.save(this,type,text);}
+ @JavascriptInterface public boolean renameQuickCategory(String type,String before,String after){return QuickCaptureReceiver.renameCategory(this,type,before,after);}
  @JavascriptInterface public void deleteQuickEntry(String id){QuickCaptureReceiver.delete(this,id);}
  @JavascriptInterface public void toggleQuickEntry(String id,boolean done){QuickCaptureReceiver.toggle(this,id,done);}
  @JavascriptInterface public void refreshQuickNotification(){runOnUiThread(()->QuickCaptureReceiver.show(this));}
