@@ -63,6 +63,10 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();
         return "Добавлено: "+count;
     }
+    public static synchronized boolean saveFinancial(Context ctx,String type,String category,double amount,String targetId){
+        if((!"expense".equals(type)&&!"income".equals(type))||category==null||category.trim().isEmpty()||Double.isNaN(amount)||Double.isInfinite(amount)||amount<=0)return false;
+        try{JSONArray items=read(ctx);JSONObject record=new JSONObject();record.put("id",UUID.randomUUID().toString());record.put("type",type);record.put("title",category);record.put("category",category);record.put("amount",amount);record.put("targetId","expense".equals(type)?targetId:"");record.put("date",new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.US).format(new Date()));items.put(record);return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();}catch(Exception e){return false;}
+    }
     public static synchronized boolean renameCategory(Context ctx,String type,String before,String after){
         JSONArray items=read(ctx);
         try{
@@ -70,7 +74,7 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
                 JSONObject item=items.optJSONObject(i);
                 if(item==null||!type.equals(item.optString("type")))continue;
                 String title=item.optString("title");
-                if(title.equals(before)||title.startsWith(before+" / "))item.put("title",after+title.substring(before.length()));
+                if(title.equals(before)||title.startsWith(before+" / ")){String renamed=after+title.substring(before.length());item.put("title",renamed);if(item.has("category"))item.put("category",renamed);}
             }
             return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();
         }catch(Exception e){return false;}
