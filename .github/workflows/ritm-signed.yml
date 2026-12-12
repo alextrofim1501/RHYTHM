@@ -1,6 +1,15 @@
 name: Ritm - signed APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/ritm-signed.yml"
+      - "*.gradle"
+      - "*.gradle.kts"
+      - "gradle/**"
+      - "gradle.properties"
 permissions:
   contents: read
 jobs:
