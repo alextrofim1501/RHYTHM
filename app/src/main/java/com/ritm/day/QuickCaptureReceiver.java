@@ -67,6 +67,10 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         if((!"expense".equals(type)&&!"income".equals(type))||category==null||category.trim().isEmpty()||Double.isNaN(amount)||Double.isInfinite(amount)||amount<=0)return false;
         try{JSONArray items=read(ctx);JSONObject record=new JSONObject();record.put("id",UUID.randomUUID().toString());record.put("type",type);record.put("title",category);record.put("category",category);record.put("amount",amount);record.put("targetId","expense".equals(type)?targetId:"");record.put("date",new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.US).format(new Date()));items.put(record);return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();}catch(Exception e){return false;}
     }
+    public static synchronized boolean updateFinancial(Context ctx,String id,String category,double amount,String targetId){
+        if(id==null||category==null||category.trim().isEmpty()||Double.isNaN(amount)||Double.isInfinite(amount)||amount<=0)return false;
+        try{JSONArray items=read(ctx);for(int i=0;i<items.length();i++){JSONObject r=items.optJSONObject(i);if(r==null||!id.equals(r.optString("id")))continue;String type=r.optString("type");if(!"expense".equals(type)&&!"income".equals(type))return false;r.put("title",category);r.put("category",category);r.put("amount",amount);r.put("targetId","expense".equals(type)?targetId:"");return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();}}catch(Exception e){return false;}return false;
+    }
     public static synchronized boolean renameCategory(Context ctx,String type,String before,String after){
         JSONArray items=read(ctx);
         try{
