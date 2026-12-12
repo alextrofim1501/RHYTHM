@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.28</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.29</title><style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{display:flex;flex-direction:column;font:16px system-ui;background:#f4f5f7;color:#202938}
 header{flex:none;padding:12px 16px 10px;background:white;z-index:5;border-bottom:1px solid #dce1e8}
 .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.titlebar h2{margin:0;font-size:23px}.spacer{flex:1}.clock{font-size:18px;font-weight:600;color:#203049}
@@ -48,7 +48,7 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
 .tiny-delete{padding:6px 9px;font-size:12px;background:#f5edf0;color:#a23a4c}
 .meter-row{padding:6px 0}.meter{height:7px;background:#e9edf1;border-radius:99px;overflow:hidden;margin-top:4px}.meter-fill{height:100%;background:#88b8da;border-radius:99px}
 #budgetView[hidden],#listsView[hidden]{display:none!important}
-#quickOpen{font-size:13px!important}
+
 
 .tree-add{padding:3px 10px;border-radius:8px;font-size:22px;background:#e2edfa;color:#233e67;line-height:1.1}
 .tree-node{padding:5px 0 2px 12px;border-left:2px solid #dce7f6;margin-left:9px}
@@ -67,8 +67,8 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
     <h2>Ритм дня</h2>
     
     <div class="spacer"></div>
-    <button id="quickOpen" type="button" class="small" style="background:#233e67;color:white;padding:8px 10px">＋ Записать</button>
-    <div id="clock" class="clock">0.28</div>
+
+    <div id="clock" class="clock">0.29</div>
   </div>
   <div id="tabs" hidden></div>
 </header>
@@ -224,7 +224,7 @@ function quickRemove(id){if(window.Android&&Android.deleteQuickEntry)Android.del
 function quickToggle(id,value){if(window.Android&&Android.toggleQuickEntry)Android.toggleQuickEntry(id,value);else quickWriteLocal(quickRead().map(x=>x.id===id?{...x,done:value}:x));quickRender()}
 function quickRender(){let root=$('quickEntries');root.replaceChildren();let items=quickRead();if(!items.length){root.textContent='Пока нет записей';return}let total=items.filter(x=>x.type==='expense'&&Number.isFinite(Number(x.amount))).reduce((sum,x)=>sum+Number(x.amount),0);let summary=document.createElement('div');summary.style.fontSize='12px';summary.style.color='#c62828';summary.textContent='Всего записанных расходов: '+total.toLocaleString('ru-RU')+' ₽';root.append(summary);for(let item of [...items].reverse().slice(0,30)){let row=document.createElement('div');row.className='quick-item'+(item.done?' done':'');if(item.type==='buy'){let cb=document.createElement('input');cb.type='checkbox';cb.checked=!!item.done;cb.style.width='auto';cb.onchange=()=>quickToggle(item.id,cb.checked);row.append(cb)}else{let icon=document.createElement('span');icon.textContent='₽';row.append(icon)}let label=document.createElement('div');label.className='grow'+(['expense','income'].includes(item.type)?' money-'+item.type:'');label.textContent=item.title+(item.amount!=null?' · '+Number(item.amount).toLocaleString('ru-RU')+' ₽':'');row.append(label);let del=document.createElement('button');del.type='button';del.textContent='✕';del.title='Удалить';del.onclick=()=>quickRemove(item.id);row.append(del);root.append(row)}}
 window.openQuickCapture=()=>{$('quickDlg').showModal();quickRender();$('quickText').focus()};
-$('quickOpen').onclick=window.openQuickCapture;
+
 $('quickClose').onclick=()=>$('quickDlg').close();
 $('quickRefresh').onclick=quickRender;
 $('quickSave').onclick=()=>{let value=$('quickText').value.trim();if(!value){$('quickStatus').textContent='Введите запись';return}quickStore($('quickType').value,value);$('quickText').value='';$('quickStatus').textContent='Сохранено';quickRender();$('quickText').focus()};
@@ -261,12 +261,12 @@ const saveCat=()=>ritmData.setItem(categoryKey,JSON.stringify(catTree));
 function nodeAt(kind,path){let items=catTree[kind];for(let ix of path){if(!items[ix])return null;items=items[ix].children}return items}
 const getCatPath=(kind,path)=>{let names=[],items=catTree[kind];for(let ix of path){if(!items[ix])break;names.push(items[ix].name);items=items[ix].children}return names};
 function moneyColors(){let kind=$('moneyKind').value;for(let id of ['moneyKind','moneyAmount','moneyMessage']){$(id).classList.toggle('money-income',kind==='income');$(id).classList.toggle('money-expense',kind==='expense')}}
-function categoryName(nodes,old){let value=prompt(old===undefined?'Название новой категории':'Новое название категории',old||'');if(value===null)return null;let name=value.trim();if(!name)return null;if(name.includes('/')){alert('Используй название без символа /');return null}if(nodes.some(n=>n.name!==old&&n.name.toLowerCase()===name.toLowerCase())){alert('Такая категория уже есть');return null}return name}
-function addCategoryAt(kind,path){let nodes=nodeAt(kind,path);if(!nodes)return;let name=categoryName(nodes);if(name){nodes.push({name,children:[]});saveCat();renderChips()}}
+function categoryName(nodes,old,isSub=false){let value=prompt(old===undefined?(isSub?'Название новой подкатегории':'Название новой категории'):'Новое название категории',old||'');if(value===null)return null;let name=value.trim();if(!name)return null;if(name.includes('/')){alert('Используй название без символа /');return null}if(nodes.some(n=>n.name!==old&&n.name.toLowerCase()===name.toLowerCase())){alert('Такая категория уже есть');return null}return name}
+function addCategoryAt(kind,path){let nodes=nodeAt(kind,path);if(!nodes)return;let name=categoryName(nodes,undefined,path.length>0);if(name){nodes.push({name,children:[]});saveCat();catPath=[...path];renderChips()}}
 function renderChips(){moneyColors();let kind=$('moneyKind').value,items=nodeAt(kind,catPath)||[],root=$('categoryChips');root.replaceChildren();let pathHere=[...catPath];for(let [ix,cat] of items.entries()){
  let button=makeNode('button','money-'+kind,cat.name+(cat.children.length?' ›':''));button.type='button';let timer=null,held=false,startX=0,startY=0;
  function cancel(){clearTimeout(timer);timer=null}
- function tools(){cancel();held=true;let old=root.querySelector('.cat-tools');if(old)old.remove();let panel=makeNode('div','cat-tools');panel.append(makeNode('strong','',cat.name));let actions=makeNode('div','rowv');let edit=makeNode('button','','✎ Переименовать');let del=makeNode('button','cat-delete','🗑 Удалить');let sub=makeNode('button','','＋ Подкатегории');let close=makeNode('button','','✕');for(let el of [edit,del,sub,close])el.type='button';edit.onclick=()=>{let name=categoryName(items,cat.name);if(name&&name!==cat.name){let before=getCatPath(kind,[...pathHere,ix]).join(' / ');let after=[...getCatPath(kind,pathHere),name].join(' / ');if(!renameCategoryRecords(kind,before,after)){alert('Не удалось обновить историю операций');return}cat.name=name;saveCat();renderBudget()}};del.onclick=()=>{if(confirm('Удалить категорию «'+cat.name+'» и её подкатегории? Ранее записанные операции сохранятся.')){items.splice(ix,1);saveCat();renderBudget()}};sub.onclick=()=>{catPath=[...pathHere,ix];renderChips()};close.onclick=()=>{panel.remove();held=false};actions.append(edit,del,sub,close);panel.append(actions);button.after(panel)}
+ function tools(){cancel();held=true;let old=root.querySelector('.cat-tools');if(old)old.remove();let panel=makeNode('div','cat-tools');panel.append(makeNode('strong','',cat.name));let actions=makeNode('div','rowv');let edit=makeNode('button','','✎ Переименовать');let del=makeNode('button','cat-delete','🗑 Удалить');let sub=makeNode('button','','＋ Подкатегории');let close=makeNode('button','','✕');for(let el of [edit,del,sub,close])el.type='button';edit.onclick=()=>{let name=categoryName(items,cat.name);if(name&&name!==cat.name){let before=getCatPath(kind,[...pathHere,ix]).join(' / ');let after=[...getCatPath(kind,pathHere),name].join(' / ');if(!renameCategoryRecords(kind,before,after)){alert('Не удалось обновить историю операций');return}cat.name=name;saveCat();renderBudget()}};del.onclick=()=>{if(confirm('Удалить категорию «'+cat.name+'» и её подкатегории? Ранее записанные операции сохранятся.')){items.splice(ix,1);saveCat();renderBudget()}};sub.onclick=()=>addCategoryAt(kind,[...pathHere,ix]);close.onclick=()=>{panel.remove();held=false};actions.append(edit,del,sub,close);panel.append(actions);button.after(panel)}
  button.onclick=e=>{if(held){held=false;e.preventDefault();return}if(cat.children.length){catPath.push(ix);renderChips();return}recordCategory([...catPath,ix])};
  button.addEventListener('pointerdown',e=>{if(e.button!==0)return;held=false;startX=e.clientX;startY=e.clientY;cancel();timer=setTimeout(tools,550)});button.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-startX)>9||Math.abs(e.clientY-startY)>9)cancel()});for(let event of ['pointerup','pointercancel','pointerleave'])button.addEventListener(event,cancel);button.oncontextmenu=e=>{e.preventDefault();tools()};root.append(button)}
  let add=makeNode('button','category-add',catPath.length?'＋ Новая подкатегория':'＋ Новая категория');add.type='button';add.onclick=()=>addCategoryAt(kind,pathHere);root.append(add);
