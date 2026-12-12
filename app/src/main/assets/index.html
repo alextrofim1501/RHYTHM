@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.29</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.30</title><style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{display:flex;flex-direction:column;font:16px system-ui;background:#f4f5f7;color:#202938}
 header{flex:none;padding:12px 16px 10px;background:white;z-index:5;border-bottom:1px solid #dce1e8}
 .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.titlebar h2{margin:0;font-size:23px}.spacer{flex:1}.clock{font-size:18px;font-weight:600;color:#203049}
@@ -68,7 +68,7 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
     
     <div class="spacer"></div>
 
-    <div id="clock" class="clock">0.29</div>
+    <div id="clock" class="clock">0.30</div>
   </div>
   <div id="tabs" hidden></div>
 </header>
@@ -272,10 +272,9 @@ function renderChips(){moneyColors();let kind=$('moneyKind').value,items=nodeAt(
  let add=makeNode('button','category-add',catPath.length?'＋ Новая подкатегория':'＋ Новая категория');add.type='button';add.onclick=()=>addCategoryAt(kind,pathHere);root.append(add);
  let trail=$('categoryTrail');trail.replaceChildren();if(catPath.length){let back=makeNode('button','','⌂ Все категории');back.type='button';back.onclick=()=>{catPath=[];renderChips()};trail.append(back)}
  let path=[];for(let ix of catPath){path.push(ix);let label=getCatPath(kind,path).slice(-1)[0];let part=makeNode('button','money-'+kind,label);let dest=[...path];part.onclick=()=>{catPath=dest;renderChips()};trail.append(makeNode('span','soft','›'),part)}
- if(catPath.length){let choose=makeNode('button','money-'+kind,'✓ В эту категорию');choose.type='button';choose.onclick=()=>recordCategory(catPath);trail.append(choose)}
 }
 function renameCategoryRecords(kind,before,after){if(window.Android&&Android.renameQuickCategory)return Android.renameQuickCategory(kind,before,after);if(window.Android)return false;quickWriteLocal(quickRead().map(r=>r.type===kind&&(r.title===before||String(r.title).startsWith(before+' / '))?{...r,title:after+r.title.slice(before.length)}:r));return true}
-function recordCategory(path){let n=Number(String($('moneyAmount').value).replace(',','.'));if(!(n>0)){$('moneyMessage').textContent='Сначала введи сумму';$('moneyAmount').focus();return}let kind=$('moneyKind').value,category=getCatPath(kind,path).join(' / ');quickStore(kind,category+' '+n);$('moneyAmount').value='';$('moneyMessage').textContent='Добавлено: '+category+' · '+moneyFormat(n);renderBudget()}
+function recordCategory(path){let n=Number(String($('moneyAmount').value).replace(',','.'));if(!(n>0)){$('moneyMessage').textContent='';$('moneyAmount').focus();return}let kind=$('moneyKind').value,category=getCatPath(kind,path).join(' / ');quickStore(kind,category+' '+n);$('moneyAmount').value='';$('moneyMessage').textContent='Добавлено: '+category+' · '+moneyFormat(n);renderBudget()}
 $('moneyKind').onchange=()=>{catPath=[];renderChips()};
 function detectCategory(title){let raw=String(title||'').replace(/\s+\d+(?:[.,]\d+)?\s*(?:₽|руб)?$/i,'').trim();let cats=catTree.expense.map(x=>x.name);if(cats.some(c=>c.toLowerCase()===raw.toLowerCase()))return raw;let slash=raw.split(/\s*\/\s*/);if(slash.length>1)return raw;let t=raw.toLowerCase();if(/продукт|еда|магазин|супермаркет|молок|хлеб|пятёроч|перекрёст|вкусвилл/.test(t))return 'Продукты';if(/родител|мам|пап/.test(t))return 'Родители';if(/апте|лекар|таблет|витамин|врач/.test(t))return 'Лекарства';if(/такси|метро|бензин|авто|парков/.test(t))return 'Транспорт';if(/жкх|электрич|коммунал/.test(t))return 'ЖКХ';if(/дом|квартир|ремонт/.test(t))return 'Дом';return cats.some(c=>c.toLowerCase()===t)?raw:(raw||'Прочее')}
 function records(){return quickRead().filter(r=>r&&typeof r==='object')}
