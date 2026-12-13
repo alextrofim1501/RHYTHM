@@ -16,7 +16,39 @@ public class MainActivity extends Activity {
  }
  @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused&&quickWeb!=null)quickWeb.post(()->dispatchQuick());}
 
- private static final int EXPORT_REQUEST=3701;
+ private static final int EXPORT_REQUEST=3701, IMPORT_REQUEST=3801;
+ @JavascriptInterface public void chooseImportFile(){runOnUiThread(()->{
+  try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");startActivityForResult(i,IMPORT_REQUEST);}
+  catch(Exception e){android.widget.Toast.makeText(this,"Не удалось открыть выбор файла",android.widget.Toast.LENGTH_LONG).show();}
+ });}
+ private void readImport(Intent data){
+  if(data==null||data.getData()==null)return;
+  final android.net.Uri uri=data.getData();
+  new Thread(()->{
+   try(java.io.InputStream in=getContentResolver().openInputStream(uri);java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+    if(in==null)throw new java.io.IOException("No input stream");
+    byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>16*1024*1024)throw new java.io.IOException("File too large");out.write(buf,0,n);}
+    String raw=new String(out.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);if(raw.startsWith("\uFEFF"))raw=raw.substring(1);
+    final String js="window.receiveImport("+JSONObject.quote(raw)+")";
+    runOnUiThread(()->{if(!isFinishing()&&quickWeb!=null)quickWeb.evaluateJavascript(js,null);});
+   }catch(Exception e){runOnUiThread(()->android.widget.Toast.makeText(this,"Не удалось прочитать файл (до 16 МБ)",android.widget.Toast.LENGTH_LONG).show());}
+  }).start();
+ }
+ private boolean replaceStrings(SharedPreferences prefs,JSONObject values)throws JSONException{
+  SharedPreferences.Editor edit=prefs.edit().clear();Iterator<String> keys=values.keys();while(keys.hasNext()){String k=keys.next();Object v=values.get(k);if(!(v instanceof String))throw new JSONException("Invalid preference");edit.putString(k,(String)v);}return edit.commit();
+ }
+ @JavascriptInterface public synchronized boolean restoreAppData(String payload){
+  String[] names={"ritm_app_data","quick_capture","daily_goals"};String[] keys={"app","quick","goals"};
+  JSONObject[] previous=new JSONObject[names.length],next=new JSONObject[names.length];
+  try{
+   JSONObject data=new JSONObject(payload);
+   for(int i=0;i<names.length;i++){previous[i]=new JSONObject(getSharedPreferences(names[i],MODE_PRIVATE).getAll());next[i]=data.getJSONObject(keys[i]);Iterator<String> it=next[i].keys();while(it.hasNext())if(!(next[i].get(it.next()) instanceof String))return false;}
+   for(int i=0;i<names.length;i++)if(!replaceStrings(getSharedPreferences(names[i],MODE_PRIVATE),next[i]))throw new java.io.IOException("Commit failed");
+   // Keep the old alarm count: schedule() on page reload cancels old alarms before recreating them.
+   return true;
+  }catch(Exception e){for(int i=0;i<names.length;i++)if(previous[i]!=null)try{replaceStrings(getSharedPreferences(names[i],MODE_PRIVATE),previous[i]);}catch(Exception ignored){}return false;}
+ }
+
  private String pendingExport;
  @JavascriptInterface public void exportAppData(String webSnapshot){runOnUiThread(()->{
   if(pendingExport!=null)return;
@@ -35,6 +67,7 @@ public class MainActivity extends Activity {
  });}
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
+  if(request==IMPORT_REQUEST){if(result==RESULT_OK)readImport(data);return;}
   if(request!=EXPORT_REQUEST)return;
   String snapshot=pendingExport;pendingExport=null;
   if(result!=RESULT_OK)return;

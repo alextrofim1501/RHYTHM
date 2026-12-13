@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.37</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.38</title><style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{display:flex;flex-direction:column;font:16px system-ui;background:#f4f5f7;color:#202938}
 header{flex:none;padding:12px 16px 10px;background:white;z-index:5;border-bottom:1px solid #dce1e8}
 .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.titlebar h2{margin:0;font-size:23px}.spacer{flex:1}.clock{font-size:18px;font-weight:600;color:#203049}
@@ -72,7 +72,7 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
     
     <div class="spacer"></div>
 
-    <div id="clock" class="clock">0.37</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
+    <div id="clock" class="clock">0.38</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
   </div>
   <div id="tabs" hidden></div>
 </header>
@@ -373,9 +373,49 @@ window.openQuickSection=function(target){
 renderChips();
 </script><script src="life.js"></script><script>
 function exportSnapshot(){
+ refreshGoals();
  const webStorage=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==null)webStorage[k]=localStorage.getItem(k)}
- return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.37',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
+ return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.38',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
 }
 function exportAllData(){try{const snapshot=exportSnapshot();if(window.Android){if(!Android.exportAppData)throw Error('Export bridge unavailable');Android.exportAppData(JSON.stringify(snapshot));return}const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ritm-backup-'+dayKey()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){console.error(e);alert('Не удалось подготовить экспорт данных.')}}
-$('settingsButton').onclick=()=>{const d=simpleDialog('Настройки');const b=makeNode('button','active','Экспорт всех данных');b.type='button';b.style.width='100%';b.onclick=()=>{d.close();exportAllData()};const info=makeNode('p','soft','Сохрани все данные приложения в JSON-файл. В нём есть личные, финансовые и медицинские записи. Храни файл в безопасном месте.');const close=makeNode('button','','Закрыть');close.type='button';close.onclick=()=>d.close();d.append(b,info,close);d.showModal()};
+function prepareImport(raw){
+ const b=JSON.parse(raw), obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v), str=v=>typeof v==='string';
+ const require=(ok)=>{if(!ok)throw Error('Неподдерживаемый или повреждённый файл')};
+ const arr=v=>Array.isArray(v)&&v.every(obj);
+ require(obj(b)&&b.format==='ritm-day-backup'&&b.formatVersion===1&&obj(b.data)&&obj(b.webStorage));
+ const d=b.data, p=b.androidPreferences;
+ require(obj(d.timeline)&&arr(d.timeline.tabs)&&d.timeline.tabs.every(t=>str(t.id)&&str(t.name)&&arr(t.events)&&t.events.every(e=>str(e.id)&&str(e.name)&&Number.isFinite(e.start)&&Number.isFinite(e.end))));
+ const tree=(v,items=false,depth=0)=>depth<100&&arr(v)&&v.every(n=>str(n.name)&&(!items||arr(n.items))&&tree(n.children,items,depth+1));
+ require(obj(d.financialCategories)&&tree(d.financialCategories.expense)&&tree(d.financialCategories.income));
+ require(arr(d.expenseTargets)&&d.expenseTargets.every(t=>str(t.id)&&str(t.name))&&arr(d.debts)&&d.debts.every(t=>str(t.name)&&Number.isFinite(Number(t.amount)))&&arr(d.quickRecords));
+ require(obj(d.listTree)&&tree(d.listTree.buy,true)&&tree(d.listTree.do,true)&&obj(d.listRootItems)&&arr(d.listRootItems.buy)&&arr(d.listRootItems.do));
+ require(obj(d.life)&&Object.keys(lifeDefaults()).every(k=>arr(d.life[k])));
+ require(obj(d.currentGoals)&&str(d.currentGoals.date)&&obj(d.currentGoals.values));
+ const strings=v=>obj(v)&&Object.values(v).every(str);
+ require(strings(b.webStorage));
+ if(p!==undefined)require(obj(p)&&strings(p.ritm_app_data)&&strings(p.quick_capture)&&strings(p.daily_goals));
+ // The structured snapshot contains current values, including defaults never written to storage.
+ const app=Object.assign(Object.create(null),b.webStorage,p?.ritm_app_data||{});
+ for(const [k,v] of Object.entries({ritmStore:d.timeline,[categoryKey]:d.financialCategories,[targetKey]:d.expenseTargets,[listTreeKey]:d.listTree,ritm_list_root_v19:d.listRootItems,[debtKey]:d.debts,[quickLocalKey]:d.quickRecords,[LIFE_KEY]:d.life}))app[k]=JSON.stringify(v);
+ const goals=Object.assign(Object.create(null),p?.daily_goals||{});
+ for(const [k,v] of Object.entries(app))if(k.startsWith('ritmGoals:')&&!(k.slice(10) in goals))goals[k.slice(10)]=v;
+ goals[d.currentGoals.date]=JSON.stringify(d.currentGoals.values);
+ for(const [k,v] of Object.entries(goals)){require(/^\d{4}-\d{2}-\d{2}$/.test(k)&&obj(JSON.parse(v)));app['ritmGoals:'+k]=v}
+ const quick=Object.assign(Object.create(null),p?.quick_capture||{});quick.quick_records=JSON.stringify(d.quickRecords);
+ return {app,quick,goals,exportedAt:b.exportedAt};
+}
+window.receiveImport=function(raw){
+ let data;try{data=prepareImport(raw)}catch(e){alert('Не удалось прочитать резервную копию. Данные не изменены.');return}
+ if(!confirm('Восстановить все данные из резервной копии?\n\nТекущие записи и настройки будут полностью заменены, а не объединены. Если они нужны, сначала сделай экспорт.'))return;
+ const old=Object.create(null);
+ try{
+  for(let i=0;i<localStorage.length;i++){let k=localStorage.key(i);old[k]=localStorage.getItem(k)}
+  localStorage.clear();
+  for(const [k,v] of Object.entries(data.app))localStorage.setItem(k,v);
+  if(window.Android){if(!Android.restoreAppData||!Android.restoreAppData(JSON.stringify(data)))throw Error('Не удалось сохранить данные Android')}
+ }catch(e){try{localStorage.clear();for(const [k,v] of Object.entries(old))localStorage.setItem(k,v)}catch(_){}alert('Не удалось восстановить данные. Проверь свободное место и повтори попытку.');return}
+ alert('Данные восстановлены. Приложение перезагрузится.');location.reload();
+};
+function importAllData(){if(window.Android){if(Android.chooseImportFile)Android.chooseImportFile();else alert('Импорт недоступен в этой сборке.');return}const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const f=input.files[0];if(!f)return;if(f.size>16*1024*1024)throw Error('size');window.receiveImport(await f.text())}catch(e){alert('Не удалось открыть файл.')}};input.click()}
+$('settingsButton').onclick=()=>{const d=simpleDialog('Настройки');const b=makeNode('button','active','Экспорт всех данных');b.type='button';b.style.width='100%';b.onclick=()=>{d.close();exportAllData()};const imp=makeNode('button','','Импорт всех данных');imp.type='button';imp.style.width='100%';imp.style.marginTop='8px';imp.onclick=()=>{d.close();importAllData()};const info=makeNode('p','soft','Экспорт сохраняет все данные в JSON-файл. Импорт полностью заменяет текущие данные резервной копией. Файл содержит личные записи: храни его в безопасном месте.');const close=makeNode('button','','Закрыть');close.type='button';close.onclick=()=>d.close();d.append(b,imp,info,close);d.showModal()};
 </script></body></html>
