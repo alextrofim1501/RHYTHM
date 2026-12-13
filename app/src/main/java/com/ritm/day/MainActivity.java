@@ -16,6 +16,35 @@ public class MainActivity extends Activity {
  }
  @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused&&quickWeb!=null)quickWeb.post(()->dispatchQuick());}
 
+ private static final int EXPORT_REQUEST=3701;
+ private String pendingExport;
+ @JavascriptInterface public void exportAppData(String webSnapshot){runOnUiThread(()->{
+  if(pendingExport!=null)return;
+  try{
+   JSONObject backup=new JSONObject(webSnapshot);
+   JSONObject prefs=new JSONObject();
+   for(String name:new String[]{"ritm_app_data","quick_capture","daily_goals","alarms"}){
+    prefs.put(name,new JSONObject(getSharedPreferences(name,MODE_PRIVATE).getAll()));
+   }
+   backup.put("androidPreferences",prefs);
+   pendingExport=backup.toString(2);
+   Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json");
+   intent.putExtra(Intent.EXTRA_TITLE,"ritm-backup-"+GoalReceiver.day()+".json");
+   startActivityForResult(intent,EXPORT_REQUEST);
+  }catch(Exception e){pendingExport=null;android.widget.Toast.makeText(this,"Не удалось подготовить экспорт",android.widget.Toast.LENGTH_LONG).show();}
+ });}
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(request!=EXPORT_REQUEST)return;
+  String snapshot=pendingExport;pendingExport=null;
+  if(result!=RESULT_OK)return;
+  if(snapshot==null||data==null||data.getData()==null){android.widget.Toast.makeText(this,"Повтори экспорт: данные не сохранены",android.widget.Toast.LENGTH_LONG).show();return;}
+  try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
+   if(out==null)throw new java.io.IOException("No output stream");
+   out.write(snapshot.getBytes(java.nio.charset.StandardCharsets.UTF_8));out.flush();
+  }catch(Exception e){android.widget.Toast.makeText(this,"Не удалось сохранить файл",android.widget.Toast.LENGTH_LONG).show();return;}
+  android.widget.Toast.makeText(this,"Все данные экспортированы",android.widget.Toast.LENGTH_LONG).show();
+ }
  @JavascriptInterface public String readAppData(String key){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).getString(key,null);}
  @JavascriptInterface public boolean writeAppData(String key,String value){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).edit().putString(key,value).commit();}
  @JavascriptInterface public String getQuickEntries(){return QuickCaptureReceiver.read(this).toString();}
