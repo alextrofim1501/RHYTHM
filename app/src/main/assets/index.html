@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.38</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.39</title><style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{display:flex;flex-direction:column;font:16px system-ui;background:#f4f5f7;color:#202938}
 header{flex:none;padding:12px 16px 10px;background:white;z-index:5;border-bottom:1px solid #dce1e8}
 .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.titlebar h2{margin:0;font-size:23px}.spacer{flex:1}.clock{font-size:18px;font-weight:600;color:#203049}
@@ -65,6 +65,8 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
 #lifeView .life-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}#lifeView .life-tabs button{flex:1;font-size:13px;padding:9px 6px}#lifeView .life-wrap{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#lifeView .life-wrap button{font-size:13px;padding:8px 10px}#lifeView .life-item{display:flex;gap:8px;align-items:center;border-bottom:1px solid #edf0f4;padding:9px 0}#lifeView .life-item>div{flex:1;min-width:0;overflow-wrap:anywhere}#lifeView .life-item button{font-size:13px;padding:8px}#lifeView .life-metric{font-size:23px;font-weight:750}#lifeView .life-score{color:#a34b2b}#lifeView .life-joy{color:#16803d}#lifeView .life-note{font-size:13px;color:#59677a;line-height:1.45;margin:8px 0}#lifeView textarea,dialog textarea{width:100%;font:inherit;border:1px solid #ccd2dc;border-radius:8px;padding:9px;resize:vertical;margin:5px 0}#lifeView .life-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:8px 0}#lifeView .life-calendar span{text-align:center;padding:5px 0;border-radius:5px;font-size:12px;background:#f0f3f7}#lifeView .life-calendar .sick{background:#f6c5b2;color:#793619}#lifeView .life-calendar .blank{background:transparent}#lifeView .life-label{display:block;margin:5px 0}#lifeView .life-bar{height:8px;background:#edf0f4;border-radius:9px;overflow:hidden;margin:5px 0}#lifeView .life-bar i{display:block;height:100%;background:#c48665}#lifeView .life-bar.joy i{background:#69a78a}#lifeView .life-bar.time i{background:#83a9d0}#lifeView .life-period{display:flex;gap:8px;align-items:center;justify-content:space-between}#lifeView .life-period b{font-size:14px;text-align:center}
 #moneyMessage{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:50;width:max-content;max-width:min(80vw,230px);padding:10px 14px;background:#fff;border:0;border-radius:12px;box-shadow:0 3px 16px #183c3230;text-align:center;pointer-events:none;color:#203049;overflow-wrap:anywhere}#moneyMessage[hidden]{display:none!important}#moneyMessage .save-check{color:#16803d;font-size:34px;font-weight:800;line-height:1;margin:0 0 3px}#moneyMessage .save-title{font-size:14px;font-weight:700;color:#16803d}#moneyMessage .save-amount{font-size:16px;font-weight:700;margin-top:3px}
 #settingsButton{background:transparent;padding:4px 6px;font-size:23px;line-height:1;color:#526174;min-width:36px;min-height:36px}.recent-toggle{width:100%;margin-top:8px;font-size:14px}
+
+#lifeView .life-chart{margin:14px 0 18px}#lifeView .life-chart h4{margin:8px 0}#lifeView .life-chart-row{display:grid;grid-template-columns:76px minmax(0,1fr) 55px;gap:7px;align-items:center;margin:5px 0;font-size:12px}#lifeView .life-chart-track{height:13px;border-radius:4px;background:#edf0f4;overflow:hidden}#lifeView .life-chart-track i{display:block;height:100%;background:#b56f50;border-radius:4px}#lifeView .life-chart-track.time i{background:#638fb9}#lifeView .life-chart-track.joy i{background:#45956e}#lifeView .life-chart-track.missing{background:repeating-linear-gradient(135deg,#f3f4f6,#f3f4f6 4px,#e2e5e9 4px,#e2e5e9 6px)}#lifeView .life-chart-value{text-align:right;font-weight:700}#lifeView .life-chart-detail{font-size:10px;color:#59677a;margin-left:83px}#lifeView .life-calendar .weekday{background:transparent;color:#59677a;font-weight:700}#lifeView .life-calendar .future{opacity:.45}#lifeView .life-cal-title{font-size:13px;font-weight:700;margin-top:12px}#lifeView .life-year{margin:5px 0 12px}#lifeView .life-year summary{cursor:pointer;font-size:13px;color:#526174}
 </style></head><body>
 <header>
   <div class="titlebar">
@@ -72,7 +74,7 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
     
     <div class="spacer"></div>
 
-    <div id="clock" class="clock">0.38</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
+    <div id="clock" class="clock">0.39</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
   </div>
   <div id="tabs" hidden></div>
 </header>
@@ -375,7 +377,7 @@ renderChips();
 function exportSnapshot(){
  refreshGoals();
  const webStorage=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==null)webStorage[k]=localStorage.getItem(k)}
- return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.38',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
+ return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.39',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
 }
 function exportAllData(){try{const snapshot=exportSnapshot();if(window.Android){if(!Android.exportAppData)throw Error('Export bridge unavailable');Android.exportAppData(JSON.stringify(snapshot));return}const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ritm-backup-'+dayKey()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){console.error(e);alert('Не удалось подготовить экспорт данных.')}}
 function prepareImport(raw){
