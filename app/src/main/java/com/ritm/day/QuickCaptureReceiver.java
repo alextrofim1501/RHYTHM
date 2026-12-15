@@ -40,19 +40,14 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             try{
                 record.put("id",UUID.randomUUID().toString());record.put("type",type);record.put("date",stamp);
                 if(type.equals("expense")||type.equals("income")){
-                    java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("^(.*?)[\\s:]+(\\d+(?:[.,]\\d{1,2})?)\\s*(?:₽|р\\.?|руб\\.?)?$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
-                    if(!matcher.matches()){
-                        matcher=java.util.regex.Pattern.compile("^(\\d+(?:[.,]\\d{1,2})?)\\s*(?:₽|р\\.?|руб\\.?)?\\s+(.+)$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
-                        if(matcher.matches()){
-                            record.put("amount",Double.parseDouble(matcher.group(1).replace(',','.')));
-                            record.put("title",matcher.group(2).trim());
-                        }else{
-                            record.put("title",text);record.put("amount",JSONObject.NULL);
-                        }
-                    }else{
-                        record.put("title",matcher.group(1).trim());
-                        record.put("amount",Double.parseDouble(matcher.group(2).replace(',','.')));
-                    }
+                    String expr="\\d+(?:[.,]\\d{1,2})?(?:\\s*[+−-]\\s*\\d+(?:[.,]\\d{1,2})?)*";
+                    java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("^(.*?)[\\s:]+("+expr+")\\s*(?:₽|р\\.?|руб\\.?)?$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
+                    String title=text, formula=null;
+                    if(matcher.matches()){title=matcher.group(1).trim();formula=matcher.group(2);}
+                    else{matcher=java.util.regex.Pattern.compile("^("+expr+")\\s*(?:₽|р\\.?|руб\\.?)?\\s+(.+)$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);if(matcher.matches()){formula=matcher.group(1);title=matcher.group(2).trim();}}
+                    record.put("title",title);record.put("amount",JSONObject.NULL);
+                    if(formula!=null){String normalized=formula.replaceAll("\\s+","").replace(',','.').replace('−','-');java.math.BigDecimal sum=java.math.BigDecimal.ZERO;java.util.regex.Matcher terms=java.util.regex.Pattern.compile("[+-]?\\d+(?:\\.\\d{1,2})?").matcher(normalized);while(terms.find())sum=sum.add(new java.math.BigDecimal(terms.group()));if(sum.signum()>0&&sum.compareTo(new java.math.BigDecimal("90071992547409.91"))<=0){record.put("amount",sum.doubleValue());if(normalized.contains("+")||normalized.contains("-"))record.put("expression",normalized);}}
+
                 }else{
                     record.put("title",text.replaceFirst("(?i)^купить\\s+",""));
                     record.put("done",false);
@@ -63,13 +58,13 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();
         return "Добавлено: "+count;
     }
-    public static synchronized boolean saveFinancial(Context ctx,String type,String category,double amount,String targetId,String comment){
+    public static synchronized boolean saveFinancial(Context ctx,String type,String category,double amount,String targetId,String comment,String expression){
         if((!"expense".equals(type)&&!"income".equals(type))||category==null||category.trim().isEmpty()||Double.isNaN(amount)||Double.isInfinite(amount)||amount<=0)return false;
-        try{JSONArray items=read(ctx);JSONObject record=new JSONObject();record.put("id",UUID.randomUUID().toString());record.put("type",type);record.put("title",category);record.put("category",category);record.put("comment",comment==null?"":comment.trim());record.put("amount",amount);record.put("targetId","expense".equals(type)?targetId:"");record.put("date",new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.US).format(new Date()));items.put(record);return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();}catch(Exception e){return false;}
+        try{JSONArray items=read(ctx);JSONObject record=new JSONObject();record.put("id",UUID.randomUUID().toString());record.put("type",type);record.put("title",category);record.put("category",category);record.put("comment",comment==null?"":comment.trim());record.put("amount",amount);record.put("expression",expression==null?"":expression);record.put("targetId","expense".equals(type)?targetId:"");record.put("date",new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.US).format(new Date()));items.put(record);return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();}catch(Exception e){return false;}
     }
-    public static synchronized boolean updateFinancial(Context ctx,String id,String category,double amount,String targetId,String comment){
+    public static synchronized boolean updateFinancial(Context ctx,String id,String category,double amount,String targetId,String comment,String expression){
         if(id==null||category==null||category.trim().isEmpty()||Double.isNaN(amount)||Double.isInfinite(amount)||amount<=0)return false;
-        try{JSONArray items=read(ctx);for(int i=0;i<items.length();i++){JSONObject r=items.optJSONObject(i);if(r==null||!id.equals(r.optString("id")))continue;String type=r.optString("type");if(!"expense".equals(type)&&!"income".equals(type))return false;r.put("title",category);r.put("category",category);r.put("comment",comment==null?"":comment.trim());r.put("amount",amount);r.put("targetId","expense".equals(type)?targetId:"");return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();}}catch(Exception e){return false;}return false;
+        try{JSONArray items=read(ctx);for(int i=0;i<items.length();i++){JSONObject r=items.optJSONObject(i);if(r==null||!id.equals(r.optString("id")))continue;String type=r.optString("type");if(!"expense".equals(type)&&!"income".equals(type))return false;r.put("title",category);r.put("category",category);r.put("comment",comment==null?"":comment.trim());r.put("amount",amount);r.put("expression",expression==null?"":expression);r.put("targetId","expense".equals(type)?targetId:"");return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();}}catch(Exception e){return false;}return false;
     }
     public static synchronized boolean renameCategory(Context ctx,String type,String before,String after){
         JSONArray items=read(ctx);
