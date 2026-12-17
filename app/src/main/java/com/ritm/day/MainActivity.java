@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
    JSONObject data=new JSONObject(payload);
    for(int i=0;i<names.length;i++){previous[i]=new JSONObject(getSharedPreferences(names[i],MODE_PRIVATE).getAll());next[i]=data.getJSONObject(keys[i]);Iterator<String> it=next[i].keys();while(it.hasNext())if(!(next[i].get(it.next()) instanceof String))return false;}
    for(int i=0;i<names.length;i++)if(!replaceStrings(getSharedPreferences(names[i],MODE_PRIVATE),next[i]))throw new java.io.IOException("Commit failed");
+   ActivityTimerReceiver.restore(this);
    // Keep the old alarm count: schedule() on page reload cancels old alarms before recreating them.
    return true;
   }catch(Exception e){for(int i=0;i<names.length;i++)if(previous[i]!=null)try{replaceStrings(getSharedPreferences(names[i],MODE_PRIVATE),previous[i]);}catch(Exception ignored){}return false;}
@@ -90,10 +91,13 @@ public class MainActivity extends Activity {
  @JavascriptInterface public void refreshQuickNotification(){runOnUiThread(()->QuickCaptureReceiver.show(this));}
 
  @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==101&&grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)QuickCaptureReceiver.show(this);}
+ @JavascriptInterface public boolean startActivityTimer(String raw){return ActivityTimerReceiver.start(this,raw);}
+ @JavascriptInterface public String getActivityTimer(){return ActivityTimerReceiver.read(this);}
+ @JavascriptInterface public void cancelActivityTimer(String token){ActivityTimerReceiver.cancel(this,token);}
  @JavascriptInterface public String getGoals(String day){return GoalReceiver.read(this,day);}
  @JavascriptInterface public void setGoal(String day,String key,boolean value){GoalReceiver.write(this,day,key,value);}
  @JavascriptInterface public void preview(String sound){runOnUiThread(()->{try{int res=Reminder.soundRes(sound);android.media.MediaPlayer m=android.media.MediaPlayer.create(this,res);if(m!=null){m.setOnCompletionListener(p->p.release());m.start();}}catch(Exception ignored){}});}
- @Override public void onCreate(Bundle b){super.onCreate(b);ack(getIntent());WebView w=new WebView(this);w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);w.setWebChromeClient(new WebChromeClient());w.addJavascriptInterface(this,"Android");setContentView(w);quickWeb=w;QuickCaptureReceiver.show(this);if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},101);}w.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView view,String url){pageReady=true;dispatchQuick();}});w.loadUrl("file:///android_asset/index.html");getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
+ @Override public void onCreate(Bundle b){super.onCreate(b);ActivityTimerReceiver.restore(this);ack(getIntent());WebView w=new WebView(this);w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);w.setWebChromeClient(new WebChromeClient());w.addJavascriptInterface(this,"Android");setContentView(w);quickWeb=w;QuickCaptureReceiver.show(this);if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},101);}w.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView view,String url){pageReady=true;dispatchQuick();}});w.loadUrl("file:///android_asset/index.html");getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
  @Override protected void onResume(){super.onResume();QuickCaptureReceiver.show(this);}
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);ack(i);}
  private void ack(Intent i){if(i!=null){String target=i.getStringExtra("quickSection");if("expense".equals(target)||"buy".equals(target))pendingQuick=target;else if(i.getBooleanExtra("quickOpen",false))pendingQuick="general";dispatchQuick();}if(i!=null&&i.hasExtra("ack")){Intent stop=new Intent(this,RingingService.class).setAction("stop").putExtra("token",i.getLongExtra("ack",-1));startService(stop);}}
