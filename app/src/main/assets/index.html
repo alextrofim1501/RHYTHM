@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.46</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.47</title><style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{display:flex;flex-direction:column;font:16px system-ui;background:#f4f5f7;color:#202938}
 header{flex:none;padding:12px 16px 10px;background:white;z-index:5;border-bottom:1px solid #dce1e8}
 .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.titlebar h2{margin:0;font-size:23px}.spacer{flex:1}.clock{font-size:18px;font-weight:600;color:#203049}
@@ -92,6 +92,13 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
 .goal-symbol-setting label{display:block}
 .goal-symbol-setting input[type=checkbox]{width:auto;margin:4px 5px 4px 0;vertical-align:middle}
 .goal-symbol-setting select{margin:5px 0 0}
+/* Shared daily progress above the main navigation. */
+#headerDaySymbols{flex:none;gap:6px;margin-top:7px}
+#headerDaySymbols .day-symbol{flex-direction:row;justify-content:center;gap:4px;padding:3px 4px;border-radius:8px;min-height:33px}
+#headerDaySymbols .day-symbol svg{width:27px;height:27px;flex:none}
+#headerDaySymbols .day-symbol b{font-size:10px;line-height:1.15}
+#headerDaySymbols .day-symbol span{font-size:10px;line-height:1.15}
+#headerDaySymbols .symbol-text{display:flex;flex-direction:column;min-width:0;text-align:left;gap:1px}
 </style></head><body>
 <header>
   <div class="titlebar">
@@ -99,8 +106,9 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
     
     <div class="spacer"></div>
 
-    <div id="clock" class="clock">0.46</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
+    <div id="clock" class="clock">0.47</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
   </div>
+  <div id="headerDaySymbols" class="day-symbols" aria-label="Прогресс за сегодня"></div>
   <div id="tabs" hidden></div>
 </header>
 
@@ -227,10 +235,10 @@ function daySymbolData(){
  return stats;
 }
 function updateDaySymbols(){
- const root=$('daySymbols');if(!root)return;
  const stats=daySymbolData();
  const date=$('daySymbolsDate');
  if(date){date.dateTime=dayKey();date.textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
+ for(const root of [$('headerDaySymbols'),$('daySymbols')].filter(Boolean)){
  root.replaceChildren();
  for(const def of daySymbolDefs){
   let {total,completed}=stats[def.id],f=total?completed/total:0,state=f===1?'complete':f>0?'partial':'';
@@ -238,10 +246,12 @@ function updateDaySymbols(){
   let col=f===1?'#279b55':'#e3ac26',fraction=58*f;
   // Both the base and the filled copy use the same original icon silhouette.
   // The clipping rectangle is purely visual; it never changes the completion count.
-  el.innerHTML=`<svg viewBox="0 0 60 60" role="img" aria-label="${def.name}: ${completed} из ${total}"><defs><clipPath id="life-fill-${def.id}"><rect x="0" y="${58-fraction}" width="60" height="${fraction+2}"/></clipPath></defs><g fill="#dce2e8" stroke="#dce2e8">${def.graphic}</g><g fill="${col}" stroke="${col}" clip-path="url(#life-fill-${def.id})">${def.graphic}</g></svg>`;
+  el.innerHTML=`<svg viewBox="0 0 60 60" role="img" aria-label="${def.name}: ${completed} из ${total}"><defs><clipPath id="${root.id}-fill-${def.id}"><rect x="0" y="${58-fraction}" width="60" height="${fraction+2}"/></clipPath></defs><g fill="#dce2e8" stroke="#dce2e8">${def.graphic}</g><g fill="${col}" stroke="${col}" clip-path="url(#${root.id}-fill-${def.id})">${def.graphic}</g></svg>`;
   let title=document.createElement('b');title.textContent=def.name;
   let count=document.createElement('span');count.textContent=total?(completed+' из '+total+(f===1?' ✓':'')):'Не настроено';
-  el.append(title,count);root.append(el);
+  let labels=document.createElement('div');labels.className='symbol-text';labels.append(title,count);
+  if(root.id==='headerDaySymbols'){count.textContent=total?completed+'/'+total+(f===1?' ✓':''):'—';el.append(labels)}else el.append(title,count);root.append(el);
+ }
  }
 }
 function syncDaySymbolEditor(){
@@ -517,7 +527,7 @@ renderChips();
 function exportSnapshot(){
  refreshGoals();
  const webStorage=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==null)webStorage[k]=localStorage.getItem(k)}
- return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.46',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
+ return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.47',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
 }
 function exportAllData(){try{const snapshot=exportSnapshot();if(window.Android){if(!Android.exportAppData)throw Error('Export bridge unavailable');Android.exportAppData(JSON.stringify(snapshot));return}const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ritm-backup-'+dayKey()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){console.error(e);alert('Не удалось подготовить экспорт данных.')}}
 function prepareImport(raw){
