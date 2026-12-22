@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
  @JavascriptInterface public boolean startActivityTimer(String raw){return ActivityTimerReceiver.start(this,raw);}
  @JavascriptInterface public String getActivityTimer(){return ActivityTimerReceiver.read(this);}
  @JavascriptInterface public void cancelActivityTimer(String token){ActivityTimerReceiver.cancel(this,token);}
+ @JavascriptInterface public boolean repeatGoal(String day,String key){return GoalReceiver.repeat(this,day,key);}
  @JavascriptInterface public String getGoals(String day){return GoalReceiver.read(this,day);}
  @JavascriptInterface public void setGoal(String day,String key,boolean value){GoalReceiver.write(this,day,key,value);}
  @JavascriptInterface public void preview(String sound){runOnUiThread(()->{try{int res=Reminder.soundRes(sound);android.media.MediaPlayer m=android.media.MediaPlayer.create(this,res);if(m!=null){m.setOnCompletionListener(p->p.release());m.start();}}catch(Exception ignored){}});}
