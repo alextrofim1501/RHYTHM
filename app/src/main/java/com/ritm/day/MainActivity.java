@@ -16,22 +16,26 @@ public class MainActivity extends Activity {
  }
  @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused&&quickWeb!=null)quickWeb.post(()->dispatchQuick());}
 
- private static final int EXPORT_REQUEST=3701, IMPORT_REQUEST=3801;
+ private static final int EXPORT_REQUEST=3701, IMPORT_REQUEST=3801, MARKET_REQUEST=3802;
  @JavascriptInterface public void chooseImportFile(){runOnUiThread(()->{
   try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");startActivityForResult(i,IMPORT_REQUEST);}
   catch(Exception e){android.widget.Toast.makeText(this,"Не удалось открыть выбор файла",android.widget.Toast.LENGTH_LONG).show();}
  });}
- private void readImport(Intent data){
+ @JavascriptInterface public void chooseMarketplaceFile(){runOnUiThread(()->{
+  try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");startActivityForResult(i,MARKET_REQUEST);}
+  catch(Exception e){android.widget.Toast.makeText(this,"Не удалось открыть выбор файла",android.widget.Toast.LENGTH_LONG).show();}
+ });}
+ private void readImport(Intent data,boolean market){
   if(data==null||data.getData()==null)return;
   final android.net.Uri uri=data.getData();
   new Thread(()->{
    try(java.io.InputStream in=getContentResolver().openInputStream(uri);java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
     if(in==null)throw new java.io.IOException("No input stream");
-    byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>16*1024*1024)throw new java.io.IOException("File too large");out.write(buf,0,n);}
+    byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>(market?2:16)*1024*1024)throw new java.io.IOException("File too large");out.write(buf,0,n);}
     String raw=new String(out.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);if(raw.startsWith("\uFEFF"))raw=raw.substring(1);
-    final String js="window.receiveImport("+JSONObject.quote(raw)+")";
+    final String js=(market?"window.receiveMarketplace&&window.receiveMarketplace(":"window.receiveImport(")+JSONObject.quote(raw)+")";
     runOnUiThread(()->{if(!isFinishing()&&quickWeb!=null)quickWeb.evaluateJavascript(js,null);});
-   }catch(Exception e){runOnUiThread(()->android.widget.Toast.makeText(this,"Не удалось прочитать файл (до 16 МБ)",android.widget.Toast.LENGTH_LONG).show());}
+   }catch(Exception e){runOnUiThread(()->android.widget.Toast.makeText(this,market?"Не удалось прочитать файл покупок (до 2 МБ)":"Не удалось прочитать файл (до 16 МБ)",android.widget.Toast.LENGTH_LONG).show());}
   }).start();
  }
  private boolean replaceStrings(SharedPreferences prefs,JSONObject values)throws JSONException{
@@ -68,7 +72,7 @@ public class MainActivity extends Activity {
  });}
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
-  if(request==IMPORT_REQUEST){if(result==RESULT_OK)readImport(data);return;}
+  if(request==IMPORT_REQUEST||request==MARKET_REQUEST){if(result==RESULT_OK)readImport(data,request==MARKET_REQUEST);return;}
   if(request!=EXPORT_REQUEST)return;
   String snapshot=pendingExport;pendingExport=null;
   if(result!=RESULT_OK)return;
@@ -81,6 +85,8 @@ public class MainActivity extends Activity {
  }
  @JavascriptInterface public String readAppData(String key){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).getString(key,null);}
  @JavascriptInterface public boolean writeAppData(String key,String value){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).edit().putString(key,value).commit();}
+ @JavascriptInterface public int appendMarketplace(String payload){return QuickCaptureReceiver.appendMarketplace(this,payload);}
+ @JavascriptInterface public int undoMarketplace(String batch){return QuickCaptureReceiver.undoMarketplace(this,batch);}
  @JavascriptInterface public String getQuickEntries(){return QuickCaptureReceiver.read(this).toString();}
  @JavascriptInterface public boolean updateFinancialEntry(String id,String category,double amount,String targetId,String comment,String expression){return QuickCaptureReceiver.updateFinancial(this,id,category,amount,targetId,comment,expression);}
  @JavascriptInterface public boolean saveFinancialEntry(String type,String category,double amount,String targetId,String comment,String expression){return QuickCaptureReceiver.saveFinancial(this,type,category,amount,targetId,comment,expression);}

@@ -66,6 +66,43 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         if(id==null||category==null||category.trim().isEmpty()||Double.isNaN(amount)||Double.isInfinite(amount)||amount<=0)return false;
         try{JSONArray items=read(ctx);for(int i=0;i<items.length();i++){JSONObject r=items.optJSONObject(i);if(r==null||!id.equals(r.optString("id")))continue;String type=r.optString("type");if(!"expense".equals(type)&&!"income".equals(type))return false;r.put("title",category);r.put("category",category);r.put("comment",comment==null?"":comment.trim());r.put("amount",amount);r.put("expression",expression==null?"":expression);r.put("targetId","expense".equals(type)?targetId:"");return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit();}}catch(Exception e){return false;}return false;
     }
+    // A whole import is one preference commit. The lock is shared with normal
+    // entry edits and quick notification writes, so no existing record is lost.
+    public static synchronized int appendMarketplace(Context ctx,String payload){
+        try{
+            JSONArray incoming=new JSONArray(payload),items=read(ctx);
+            if(incoming.length()==0||incoming.length()>500)return -1;
+            Set<String> keys=new HashSet<>(),ids=new HashSet<>();
+            for(int i=0;i<items.length();i++){
+                JSONObject r=items.optJSONObject(i);if(r==null)continue;
+                keys.add(r.optString("marketKey"));ids.add(r.optString("id"));
+            }
+            String batch=incoming.getJSONObject(0).getString("marketBatch");
+            if(!batch.startsWith("market-"))return -1;
+            SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.US);fmt.setLenient(false);
+            for(int i=0;i<incoming.length();i++){
+                JSONObject r=incoming.getJSONObject(i);
+                double amount=r.getDouble("amount");String key=r.getString("marketKey"),id=r.getString("id"),date=r.getString("date");
+                if(!"expense".equals(r.getString("type"))||!batch.equals(r.getString("marketBatch"))||key.isEmpty()||!keys.add(key)||id.isEmpty()||!ids.add(id)||r.getString("category").trim().isEmpty()||r.getString("comment").trim().isEmpty()||!r.has("targetId")||!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T12:00:00")||Double.isNaN(amount)||Double.isInfinite(amount)||amount<=0||amount>1e10)return -1;
+                fmt.parse(date);
+                items.put(r);
+            }
+            return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit()?incoming.length():-1;
+        }catch(Exception e){return -1;}
+    }
+    public static synchronized int undoMarketplace(Context ctx,String batch){
+        if(batch==null||!batch.startsWith("market-"))return -1;
+        try{
+            JSONArray src=read(ctx),dst=new JSONArray();int count=0;
+            for(int i=0;i<src.length();i++){
+                JSONObject r=src.optJSONObject(i);
+                if(r!=null&&"expense".equals(r.optString("type"))&&batch.equals(r.optString("marketBatch")))count++;
+                else dst.put(src.get(i));
+            }
+            if(count==0)return 0;
+            return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,dst.toString()).commit()?count:-1;
+        }catch(Exception e){return -1;}
+    }
     public static synchronized boolean renameCategory(Context ctx,String type,String before,String after){
         JSONArray items=read(ctx);
         try{
