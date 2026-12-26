@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.51</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.52</title><style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{display:flex;flex-direction:column;font:16px system-ui;background:#f4f5f7;color:#202938}
 header{flex:none;padding:12px 16px 10px;background:white;z-index:5;border-bottom:1px solid #dce1e8}
 .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.titlebar h2{margin:0;font-size:23px}.spacer{flex:1}.clock{font-size:18px;font-weight:600;color:#203049}
@@ -122,10 +122,23 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
 .money-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin:6px 0 4px;font-size:12px;color:#51647a}
 .money-totals>div+div{border-left:1px solid #e3e8ef}
 .money-totals b{display:block;font-size:clamp(13px,3.8vw,17px);font-variant-numeric:tabular-nums;line-height:1.35;overflow-wrap:anywhere}
-.money-totals #moneyIncomeLabel:before,.money-totals #moneySpentLabel:before{content:"";display:inline-block;width:10px;height:3px;background:currentColor;border-radius:3px;vertical-align:middle;margin-right:4px}
-#moneyDays{touch-action:pan-y;cursor:crosshair;user-select:none}
-#moneyDays svg{display:block;width:100%;height:83px}
-#moneyDayDetails{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:12px;gap:5px;padding-top:5px}
+#spendingComparison{border-top:1px solid #e3e8ef;margin-top:7px;padding-top:7px;color:#203651;font-variant-numeric:tabular-nums}
+.share-title{font-size:14px;font-weight:650}
+.share-row{--bar:#3266c2;--label:#214e9b;margin-top:7px}
+.share-row.prior{--bar:#8496b2;--label:#51647a}
+.share-row.overspent{--bar:#d33a43;--label:#b91c29}
+.share-head,.share-line{display:flex;align-items:center;justify-content:space-between;gap:2px 8px}
+.share-head{font-size:12px;flex-wrap:wrap}
+.share-head span{color:#51647a;overflow-wrap:anywhere}
+.share-line{margin-top:2px}
+.share-track{height:11px;flex:1;background:#e2e9f2;border-radius:10px;overflow:hidden}
+.share-fill{border-radius:inherit;background:var(--bar);height:100%}
+.share-value{color:var(--label);text-align:right;font-size:14px;min-width:4.2em;max-width:65%;overflow-wrap:anywhere}
+.unknown .share-track{background:repeating-linear-gradient(120deg,#edf1f6 0 5px,#dce3ed 5px 7px)}
+.unknown .share-value{font-size:12px}
+.share-note{background:#f0f4f9;text-align:center;font-size:12px;font-weight:600;padding:6px;border-radius:8px;margin-top:8px;overflow-wrap:anywhere}
+.share-note.positive{background:#e4f6ee;color:#066748}
+.share-note.negative{background:#ffeded;color:#ad222e}
 .settings51 button{width:100%}.settings51 p{line-height:1.4;margin:5px 3px 15px;color:#53657a}.settings51 .warning{color:#9f392a}
 </style></head><body>
 <header>
@@ -134,7 +147,7 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
     
     <div class="spacer"></div>
 
-    <div id="clock" class="clock">0.51</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
+    <div id="clock" class="clock">0.52</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
   </div>
   <div id="headerDaySymbols" class="day-symbols" aria-label="Быстрое выполнение занятий"></div><div id="symbolTip" hidden>Нажми на значок, чтобы быстро выполнить занятие.</div>
   <div id="tabs" hidden></div>
@@ -157,8 +170,7 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
    <div><span id="moneySpentLabel">Расходы</span><b id="moneySpent">0 ₽</b></div>
    <div><span>Разница</span><b id="moneyBalance">0 ₽</b></div>
   </div>
-  <div id="moneyDays" tabindex="0" role="group" aria-label="Доходы и расходы по дням в рублях. Коснись графика или используй стрелки, чтобы увидеть суммы за день."></div>
-  <div id="moneyDayDetails" aria-live="polite" hidden></div>
+  <div id="spendingComparison" aria-live="polite"></div>
  </div>
  <div class="pane">
   <div id="moneyInstruction" class="soft" style="margin-bottom:8px">Введи сумму, выбери на что и для кого потратил.</div><div class="rowv" style="align-items:center"><select id="moneyKind" aria-label="Тип операции" style="width:112px"><option value="expense" class="money-expense">Расход</option><option value="income" class="money-income">Доход</option></select><input id="moneyAmount" type="text" inputmode="text" enterkeyhint="done" placeholder="Сумма ₽" style="flex:1"/></div>
@@ -562,7 +574,7 @@ function renderAnalysis(exp){let income=analysisKind==='income';$('analysisGroup
  function targets(parent,list,key){for(let [id,items] of groupRows(list,r=>r.targetId||'',targetLabel))line(parent,targetLabel(id),items,key+':t:'+id,detail=>details(detail,items))}
  function categories(parent,list,depth,key,withTargets){for(let [name,items] of groupRows(list,r=>categoryOf(r).split(' / ')[depth]||'')){if(!name)continue;let k=key+':c:'+name;let deeper=items.filter(r=>categoryOf(r).split(' / ').length>depth+1),direct=items.filter(r=>categoryOf(r).split(' / ').length===depth+1);line(parent,name,items,k,detail=>{if(deeper.length)categories(detail,deeper,depth+1,k,withTargets);if(direct.length){if(withTargets)targets(detail,direct,k);else details(detail,direct)}})}}
  if(analysisGroup==='category')categories(root,rows,0,'root',!income);else for(let [id,items] of groupRows(rows,r=>r.targetId||'',targetLabel))line(root,targetLabel(id),items,'root:t:'+id,detail=>categories(detail,items,0,'root:t:'+id,false));if(!rows.length)root.append(makeNode('div','soft',income?'Нет доходов за выбранный период':'Нет расходов за выбранный период'))}
-function renderBudget(){renderChips();renderTargets();commentState();let all=records(),month=monthKey(budgetMonth);let ops=all.filter(r=>['expense','income'].includes(r.type)&&String(r.date||'').slice(0,7)===month&&Number.isFinite(Number(r.amount))&&r.amount!==null);let exp=ops.filter(r=>r.type==='expense'),inc=ops.filter(r=>r.type==='income');let spent=sumMoney(exp),earned=sumMoney(inc);$('moneyIncome').textContent=moneyFormat(earned);$('moneySpent').textContent=moneyFormat(spent);$('moneyBalance').textContent=moneyFormat(earned-spent);$('moneyBalance').className=earned>spent?'money-income':earned<spent?'money-expense':'';$('moneyMonth').textContent=budgetMonth.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});$('nextMonth').disabled=month>=monthKey(new Date());drawMoneyDays(budgetMonth,ops);renderAnalysis(analysisKind==='income'?inc:exp);let recent=$('moneyOperations');recent.replaceChildren();let ordered=[...ops].reverse().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));for(let r of (recentExpanded?ordered:ordered.slice(0,5)))recent.append(budgetRow(r));if(!ordered.length)recent.append(makeNode('div','soft','Пока нет операций'));if(ordered.length>5){let toggle=makeNode('button','recent-toggle',recentExpanded?'Свернуть ↑':'Показать ещё '+(ordered.length-5)+' ↓');toggle.type='button';toggle.setAttribute('aria-expanded',String(recentExpanded));toggle.onclick=()=>{recentExpanded=!recentExpanded;renderBudget();if(!recentExpanded)recent.scrollIntoView({block:'nearest'})};recent.append(toggle)}renderDebts()}
+function renderBudget(){renderChips();renderTargets();commentState();let all=records(),month=monthKey(budgetMonth);let ops=all.filter(r=>['expense','income'].includes(r.type)&&String(r.date||'').slice(0,7)===month&&Number.isFinite(Number(r.amount))&&r.amount!==null);let exp=ops.filter(r=>r.type==='expense'),inc=ops.filter(r=>r.type==='income');let spent=sumMoney(exp),earned=sumMoney(inc);$('moneyIncome').textContent=moneyFormat(earned);$('moneySpent').textContent=moneyFormat(spent);$('moneyBalance').textContent=moneyFormat(earned-spent);$('moneyBalance').className=earned>spent?'money-income':earned<spent?'money-expense':'';$('moneyMonth').textContent=budgetMonth.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});$('nextMonth').disabled=month>=monthKey(new Date());drawSpendingComparison(budgetMonth,all);renderAnalysis(analysisKind==='income'?inc:exp);let recent=$('moneyOperations');recent.replaceChildren();let ordered=[...ops].reverse().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));for(let r of (recentExpanded?ordered:ordered.slice(0,5)))recent.append(budgetRow(r));if(!ordered.length)recent.append(makeNode('div','soft','Пока нет операций'));if(ordered.length>5){let toggle=makeNode('button','recent-toggle',recentExpanded?'Свернуть ↑':'Показать ещё '+(ordered.length-5)+' ↓');toggle.type='button';toggle.setAttribute('aria-expanded',String(recentExpanded));toggle.onclick=()=>{recentExpanded=!recentExpanded;renderBudget();if(!recentExpanded)recent.scrollIntoView({block:'nearest'})};recent.append(toggle)}renderDebts()}
 // Иерархия списков хранится отдельно, а старые записи из версии 0.18 остаются видимыми в корне.
 let listRootItems=(()=>{try{let v=JSON.parse(ritmData.getItem('ritm_list_root_v19')||'null');if(v&&v.buy&&v.do)return v}catch(_){}return {buy:[],do:[]}})();
 let listTree=(()=>{try{let v=JSON.parse(ritmData.getItem(listTreeKey)||'null');if(v&&Array.isArray(v.buy)&&Array.isArray(v.do))return v}catch(_){}return {buy:[],do:[]}})();
@@ -609,7 +621,7 @@ function exportSnapshot(){
  if(!lifeRefresh())throw Error('Не удалось прочитать наблюдения');
  refreshGoals();
  const webStorage=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==null)webStorage[k]=localStorage.getItem(k)}
- return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.51',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,urgeObservations:life.urgeObservations,urgeRevision:lifeRevision,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
+ return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.52',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,urgeObservations:life.urgeObservations,urgeRevision:lifeRevision,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
 }
 function exportAllData(){try{const snapshot=exportSnapshot();if(window.Android){if(!Android.exportAppData)throw Error('Export bridge unavailable');Android.exportAppData(JSON.stringify(snapshot));return}const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ritm-backup-'+dayKey()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){console.error(e);alert('Не удалось подготовить экспорт данных.')}}
 function prepareImport(raw){
