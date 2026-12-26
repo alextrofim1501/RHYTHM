@@ -32,7 +32,11 @@ public class MainActivity extends Activity {
    try(java.io.InputStream in=getContentResolver().openInputStream(uri);java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
     if(in==null)throw new java.io.IOException("No input stream");
     byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>(market?2:16)*1024*1024)throw new java.io.IOException("File too large");out.write(buf,0,n);}
-    String raw=new String(out.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);if(raw.startsWith("\uFEFF"))raw=raw.substring(1);
+    byte[] bytes=out.toByteArray();
+    String raw=new String(bytes,java.nio.charset.StandardCharsets.UTF_8);
+    if(market&&bytes.length>=2&&((bytes[0]==-1&&bytes[1]==-2)||(bytes[0]==-2&&bytes[1]==-1)))raw=new String(bytes,java.nio.charset.StandardCharsets.UTF_16);
+    else if(market&&raw.indexOf('\uFFFD')>=0)raw=new String(bytes,java.nio.charset.Charset.forName("windows-1251"));
+    if(raw.startsWith("\uFEFF"))raw=raw.substring(1);
     final String js=(market?"window.receiveMarketplace&&window.receiveMarketplace(":"window.receiveImport(")+JSONObject.quote(raw)+")";
     runOnUiThread(()->{if(!isFinishing()&&quickWeb!=null)quickWeb.evaluateJavascript(js,null);});
    }catch(Exception e){runOnUiThread(()->android.widget.Toast.makeText(this,market?"Не удалось прочитать файл покупок (до 2 МБ)":"Не удалось прочитать файл (до 16 МБ)",android.widget.Toast.LENGTH_LONG).show());}
@@ -82,6 +86,21 @@ public class MainActivity extends Activity {
    out.write(snapshot.getBytes(java.nio.charset.StandardCharsets.UTF_8));out.flush();
   }catch(Exception e){android.widget.Toast.makeText(this,"Не удалось сохранить файл",android.widget.Toast.LENGTH_LONG).show();return;}
   android.widget.Toast.makeText(this,"Все данные экспортированы",android.widget.Toast.LENGTH_LONG).show();
+ }
+ @JavascriptInterface public boolean saveLifeSnapshot(String body,String mirror,long expected){
+  SharedPreferences prefs=getSharedPreferences("ritm_app_data",MODE_PRIVATE);
+  synchronized(QuickCaptureReceiver.class){
+   try{
+    JSONObject snapshot=new JSONObject(body),history=new JSONObject(mirror);
+    if(snapshot.getLong("urgeRevision")!=history.getLong("urgeRevision")||
+       !snapshot.getJSONArray("urgeObservations").toString().equals(history.getJSONArray("urgeObservations").toString()))return false;
+    for(String key:new String[]{"ritm_life_v1","ritm_urge_history_v1"}){
+     String old=prefs.getString(key,null);
+     if(old!=null&&new JSONObject(old).optLong("urgeRevision",0)>expected)return false;
+    }
+    return prefs.edit().putString("ritm_life_v1",body).putString("ritm_urge_history_v1",mirror).commit();
+   }catch(Exception e){return false;}
+  }
  }
  @JavascriptInterface public String readAppData(String key){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).getString(key,null);}
  @JavascriptInterface public boolean writeAppData(String key,String value){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).edit().putString(key,value).commit();}

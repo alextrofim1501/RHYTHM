@@ -1,8 +1,72 @@
 /* Ритм дня 0.46. Личная аналитика; отдельный ключ, без изменения прежних данных. */
 const LIFE_KEY='ritm_life_v1';
 const lifeDefaults=()=>({entries:[],presets:[],people:[{id:'self',name:'Я'},{id:'wife',name:'Жена'},{id:'child1',name:'Старшая дочь'},{id:'child2',name:'Младшая дочь'}],illness:[],wellness:[],experiments:[],notes:[],pulseConfig:[],urgeObservations:[]});
-let life=lifeDefaults(),lifeReadError=false;
-try{const raw=ritmData.getItem(LIFE_KEY);if(raw){const v=JSON.parse(raw);if(!v||typeof v!=='object'||Array.isArray(v))throw Error('format');for(const k of Object.keys(life))if(k in v){if(!Array.isArray(v[k]))throw Error('format');life[k]=v[k]}}}catch(e){lifeReadError=true;console.error(e)}
+const URGE_KEY='ritm_urge_history_v1';
+let life=lifeDefaults(),lifeReadError=false,lifeRevision=0;
+function readLifePart(raw){
+ if(!raw)return null;
+ try{const data=JSON.parse(raw);return data&&typeof data==='object'&&!Array.isArray(data)?data:null}catch(_){return null}
+}
+function validUrges(a){
+ return Array.isArray(a)&&a.every(e=>e&&typeof e.id==='string'&&typeof e.habit==='string'&&Number.isFinite(e.start)&&(e.end===null||Number.isFinite(e.end))&&(e.checkpoints==null||Array.isArray(e.checkpoints)));
+}
+// Pre-0.51 snapshots could contain different copies in preferences and web storage.
+// For a given session keep the completed / most advanced copy. Revisioned saves
+// take precedence so a deliberately deleted session stays deleted.
+function savedUrges(copies){
+ const available=copies.filter(v=>v&&validUrges(v.urgeObservations));
+ const newest=Math.max(0,...available.filter(v=>v.urgeObservations.length||v.urgeDeleted===true).map(v=>Number.isSafeInteger(v.urgeRevision)?v.urgeRevision:0));
+ const found=new Map();
+ for(const c of available){
+  if(newest&&c.urgeRevision!==newest)continue;
+  for(const e of c.urgeObservations){
+   const old=found.get(e.id);
+   if(!old||(old.end===null&&e.end!==null)||((old.end===null)===(e.end===null)&&(e.checkpoints?.length||0)>(old.checkpoints?.length||0)))found.set(e.id,e);
+  }
+ }
+ return [...found.values()];
+}
+function lifeLoad(){
+ const native=readLifePart(ritmData.getItem(LIFE_KEY)),mirror=readLifePart(ritmData.getItem(URGE_KEY));
+ let web=null,webMirror=null;try{web=readLifePart(localStorage.getItem(LIFE_KEY));webMirror=readLifePart(localStorage.getItem(URGE_KEY))}catch(_){}
+ const copies=[native,web,mirror,webMirror].filter(Boolean);
+ const rev=v=>Number.isSafeInteger(v?.urgeRevision)?v.urgeRevision:0;
+ const main=[native,web].filter(v=>v&&Object.keys(lifeDefaults()).every(k=>!(k in v)||Array.isArray(v[k]))).sort((a,b)=>rev(b)-rev(a))[0];
+ if(!main&&(native||web||ritmData.getItem(LIFE_KEY)))throw Error('life format');
+ if(copies.some(v=>v.urgeObservations!=null&&!validUrges(v.urgeObservations)))throw Error('urge format');
+ const next=lifeDefaults();
+ if(main)for(const k of Object.keys(next))if(k in main)next[k]=main[k];
+ next.urgeObservations=savedUrges(copies);
+ lifeRevision=Math.max(0,...copies.map(rev));
+ life=next;lifeReadError=false;
+}
+function saveLifeCopy(copy){
+ const rev=Math.max(Date.now(),lifeRevision+1);
+ const body=JSON.stringify({...copy,urgeRevision:rev,urgeDeleted:!copy.urgeObservations.length});
+ const mirror=JSON.stringify({urgeRevision:rev,urgeDeleted:!copy.urgeObservations.length,urgeObservations:copy.urgeObservations});
+ if(window.Android&&Android.saveLifeSnapshot){
+  if(!Android.saveLifeSnapshot(body,mirror,lifeRevision))throw Error('native save');
+  try{localStorage.setItem(LIFE_KEY,body);localStorage.setItem(URGE_KEY,mirror)}catch(_){}
+ }else{
+  ritmData.setItem(LIFE_KEY,body);
+  try{ritmData.setItem(URGE_KEY,mirror)}catch(e){console.warn(e)}
+ }
+ life=copy;lifeRevision=rev;
+}
+try{lifeLoad()}catch(e){lifeReadError=true;console.error(e)}
+// Secure legacy observations on first launch, even before the next edit.
+if(!lifeReadError&&lifeRevision===0&&life.urgeObservations.length){
+ try{saveLifeCopy(life)}catch(e){console.warn('Старая история доступна. Не удалось создать дополнительную копию.',e)}
+}
+function lifeRefresh(){
+ try{lifeLoad();return true}catch(e){lifeReadError=true;console.error(e);return false}
+}
+function lifeCommit(fn){
+ if(!lifeRefresh()){alert('Данные не прочитаны. Сохранение отключено, чтобы не потерять записи.');return false}
+ const copy=JSON.parse(JSON.stringify(life));fn(copy);
+ try{saveLifeCopy(copy);return true}catch(e){alert('Не удалось сохранить запись. Открой раздел ещё раз и повтори попытку.');return false}
+}
+window.addEventListener('focus',()=>{if(lifeRefresh()){updateDaySymbols();if(activeSection==='life'&&!document.querySelector('dialog[open]'))renderLife()}});
 let lifeTab='health',lifePeriod='month',lifeOffset=0,lifeTrendMode='month',lifeHealthPerson='all',lifeExperimentDays=30;
 const lifeId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const lifeDate=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -14,7 +78,6 @@ const lifeNorm=s=>s.trim().toLocaleLowerCase('ru').replace(/ё/g,'е');
 const lifeNum=(v,min,max)=>String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max;
 const lifeFmt=n=>Number(n.toFixed(1)).toLocaleString('ru-RU');
 const lifeTime=m=>{m=Math.round(m);return `${Math.floor(m/60)} ч ${m%60} мин`};
-function lifeCommit(fn){if(lifeReadError){alert('Данные не прочитаны. Сохранение отключено, чтобы не потерять записи.');return false}let copy=JSON.parse(JSON.stringify(life));fn(copy);try{ritmData.setItem(LIFE_KEY,JSON.stringify(copy));life=copy;return true}catch(e){alert('Не удалось сохранить запись');return false}}
 function lifeNode(tag,cls,text){return makeNode(tag,cls,text)}
 function lifeBtn(text,fn,cls=''){let b=lifeNode('button',cls,text);b.type='button';b.onclick=fn;return b}
 function lifePane(root,title){let p=lifeNode('div','pane');if(title)p.append(lifeNode('h3','',title));root.append(p);return p}
@@ -68,6 +131,7 @@ function lifeTrend(root,end){let p=lifePane(root,'Динамика жизни'),
 function lifeHealthCharts(root,end){let p=lifePane(root,'Динамика болезней по месяцам');if(lifeTab==='analysis')p.append(lifeBtn('Открыть календарь болезней',()=>{lifeTab='health';renderLife();window.scrollTo(0,0)}));let select=lifeSelect([['all','Все члены семьи'],...life.people.map(x=>[x.id,x.name])],lifeHealthPerson);if(!select.value)select.value='all';select.onchange=()=>{lifeHealthPerson=select.value;renderLife()};lifeField(p,'Кого показать',select);let items=life.illness.filter(e=>select.value==='all'||e.person===select.value),buckets=lifeBuckets(end,'month');let values=buckets.map(b=>{let overlap=items.filter(e=>e.start<=b.b&&(e.end||dayKey())>=b.a),days=0;for(let person of life.people)days+=lifeIllDays(overlap.filter(e=>e.person===person.id),b.a,b.b).size;return {label:b.label,episodes:items.filter(e=>e.start>=b.a&&e.start<=b.b).length,days}});lifeChart(p,'Новые эпизоды',values.map(x=>({label:x.label,value:x.episodes})),lifeFmt,'stress');lifeChart(p,select.value==='all'?'Дни болезни (человеко-дни)':'Дни болезни',values.map(x=>({label:x.label,value:x.days})),lifeFmt,'time');lifeNote(p,'Эпизод учитывается в месяце начала, дни — в соответствующих месяцах без двойного счёта для одного человека. Ноль означает отсутствие зарегистрированных болезней, не подтверждение здоровья. Условные даты из импорта также учитываются.');}
 function lifeCalendar(root,a,b,days,month){if(month)root.append(lifeNode('div','life-cal-title',lifeParse(a).toLocaleDateString('ru-RU',{month:'long',year:'numeric'})));let cal=lifeNode('div','life-calendar');for(let t of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'])cal.append(lifeNode('span','weekday',t));for(let i=0;i<(lifeParse(a).getDay()+6)%7;i++)cal.append(lifeNode('span','blank',''));for(let s=a;s<=b;s=lifeAddDays(s,1)){let cell=lifeNode('span',days.has(s)?'sick':'',s.slice(8));cell.title=s+(days.has(s)?' · болезнь':'');if(s>dayKey())cell.classList.add('future');cal.append(cell)}root.append(cal)}
 function renderLife(){
+ lifeRefresh();
  let root=$('lifeView');root.replaceChildren();
  if(!['health','mindful'].includes(lifeTab))lifeTab='health';
  let nav=lifeNode('div','life-tabs mindful-nav');

@@ -72,10 +72,10 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         try{
             JSONArray incoming=new JSONArray(payload),items=read(ctx);
             if(incoming.length()==0||incoming.length()>500)return -1;
-            Set<String> keys=new HashSet<>(),ids=new HashSet<>();
+            Set<String> keys=new HashSet<>(),ids=new HashSet<>();Map<String,Integer> positions=new HashMap<>();
             for(int i=0;i<items.length();i++){
                 JSONObject r=items.optJSONObject(i);if(r==null)continue;
-                keys.add(r.optString("marketKey"));ids.add(r.optString("id"));
+                keys.add(r.optString("marketKey"));ids.add(r.optString("id"));positions.put(r.optString("marketKey"),i);
             }
             String batch=incoming.getJSONObject(0).getString("marketBatch");
             if(!batch.startsWith("market-"))return -1;
@@ -83,9 +83,16 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             for(int i=0;i<incoming.length();i++){
                 JSONObject r=incoming.getJSONObject(i);
                 double amount=r.getDouble("amount");String key=r.getString("marketKey"),id=r.getString("id"),date=r.getString("date");
-                if(!"expense".equals(r.getString("type"))||!batch.equals(r.getString("marketBatch"))||key.isEmpty()||!keys.add(key)||id.isEmpty()||!ids.add(id)||r.getString("category").trim().isEmpty()||r.getString("comment").trim().isEmpty()||!r.has("targetId")||!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T12:00:00")||Double.isNaN(amount)||Double.isInfinite(amount)||amount<=0||amount>1e10)return -1;
+                if(!"expense".equals(r.getString("type"))||!batch.equals(r.getString("marketBatch"))||key.isEmpty()||id.isEmpty()||!ids.add(id)||r.getString("category").trim().isEmpty()||r.getString("comment").trim().isEmpty()||!r.has("targetId")||!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T12:00:00")||Double.isNaN(amount)||Double.isInfinite(amount)||amount<=0||amount>1e10)return -1;
                 fmt.parse(date);
-                items.put(r);
+                r.remove("marketPrevious");
+                if(r.has("replaceMarketId")){
+                    Integer pos=positions.remove(key);if(pos==null)return -1;
+                    JSONObject old=items.getJSONObject(pos);
+                    if(!"expense".equals(old.optString("type"))||!old.getString("id").equals(r.getString("replaceMarketId"))||!old.getString("marketBatch").equals(r.getString("replaceMarketBatch")))return -1;
+                    r.remove("replaceMarketId");r.remove("replaceMarketBatch");
+                    r.put("id",old.getString("id"));r.put("marketPrevious",old);items.put(pos,r);
+                }else{if(!keys.add(key))return -1;items.put(r);}
             }
             return ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,items.toString()).commit()?incoming.length():-1;
         }catch(Exception e){return -1;}
@@ -96,7 +103,11 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             JSONArray src=read(ctx),dst=new JSONArray();int count=0;
             for(int i=0;i<src.length();i++){
                 JSONObject r=src.optJSONObject(i);
-                if(r!=null&&"expense".equals(r.optString("type"))&&batch.equals(r.optString("marketBatch")))count++;
+                if(r!=null&&"expense".equals(r.optString("type"))&&batch.equals(r.optString("marketBatch"))){
+                    count++;
+                    JSONObject old=r.optJSONObject("marketPrevious");
+                    if(old!=null)dst.put(old);
+                }
                 else dst.put(src.get(i));
             }
             if(count==0)return 0;

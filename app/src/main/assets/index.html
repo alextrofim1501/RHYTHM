@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.50</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ритм дня 0.51</title><style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{display:flex;flex-direction:column;font:16px system-ui;background:#f4f5f7;color:#202938}
 header{flex:none;padding:12px 16px 10px;background:white;z-index:5;border-bottom:1px solid #dce1e8}
 .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.titlebar h2{margin:0;font-size:23px}.spacer{flex:1}.clock{font-size:18px;font-weight:600;color:#203049}
@@ -114,6 +114,19 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
 .urge-wave .wave-log{font-size:12px;line-height:1.4;color:#475569;max-height:190px;overflow:auto}
 .urge-wave .wave-log div{padding:5px 0;border-top:1px solid #eff2f6}
 .urge-wave .wave-caption{font-size:11px;line-height:1.4;color:#64748b;margin:5px 0}
+#budgetView .money-overview{padding:6px 10px 9px}
+.month-step{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
+.month-step button{padding:0;width:40px;height:34px;font:23px/1 system-ui;color:#224067;background:#edf2f9}
+.month-step button:disabled{opacity:.35}
+#moneyMonth:first-letter{text-transform:uppercase}
+.money-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin:6px 0 4px;font-size:12px;color:#51647a}
+.money-totals>div+div{border-left:1px solid #e3e8ef}
+.money-totals b{display:block;font-size:clamp(13px,3.8vw,17px);font-variant-numeric:tabular-nums;line-height:1.35;overflow-wrap:anywhere}
+.money-totals #moneyIncomeLabel:before,.money-totals #moneySpentLabel:before{content:"";display:inline-block;width:10px;height:3px;background:currentColor;border-radius:3px;vertical-align:middle;margin-right:4px}
+#moneyDays{touch-action:pan-y;cursor:crosshair;user-select:none}
+#moneyDays svg{display:block;width:100%;height:83px}
+#moneyDayDetails{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:12px;gap:5px;padding-top:5px}
+.settings51 button{width:100%}.settings51 p{line-height:1.4;margin:5px 3px 15px;color:#53657a}.settings51 .warning{color:#9f392a}
 </style></head><body>
 <header>
   <div class="titlebar">
@@ -121,7 +134,7 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
     
     <div class="spacer"></div>
 
-    <div id="clock" class="clock">0.50</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
+    <div id="clock" class="clock">0.51</div><button id="settingsButton" type="button" aria-label="Настройки" title="Настройки">⚙</button>
   </div>
   <div id="headerDaySymbols" class="day-symbols" aria-label="Быстрое выполнение занятий"></div><div id="symbolTip" hidden>Нажми на значок, чтобы быстро выполнить занятие.</div>
   <div id="tabs" hidden></div>
@@ -137,10 +150,16 @@ input,select{width:100%;min-width:0;padding:10px;margin:7px 0;border:1px solid #
 <div id="wrap"><button id="follow" class="active small" hidden>● Сейчас</button><div id="columns" hidden><div id="columnInner"></div></div><div id="scroll"><div id="padTop"></div><div id="track"></div><div id="padBottom"></div></div><div class="line" id="line"><span id="nowlabel"></span></div></div>
 
 <section id="budgetView" class="section-screen" hidden>
- <div class="pane"><h3>💰 Доход/Расходы/Долги</h3><div class="rowv" style="justify-content:space-between;margin:8px 0"><button id="prevMonth" type="button">‹</button><b id="moneyMonth"></b><button id="nextMonth" type="button">›</button></div><div class="metricrow">
-  <div class="metric"><div class="soft" id="moneyIncomeLabel">Доходы за месяц</div><div class="money" id="moneyIncome">0 ₽</div></div>
-  <div class="metric"><div class="soft" id="moneySpentLabel">Расходы за месяц</div><div class="money" id="moneySpent">0 ₽</div></div>
- </div><div class="rowv" style="justify-content:space-between;margin-top:12px"><span class="soft">Разница за месяц</span><b id="moneyBalance">0 ₽</b></div></div>
+ <div class="pane money-overview">
+  <div class="month-step"><button id="prevMonth" aria-label="Предыдущий месяц" type="button">‹</button><b id="moneyMonth"></b><button id="nextMonth" aria-label="Следующий месяц" type="button">›</button></div>
+  <div class="money-totals">
+   <div><span id="moneyIncomeLabel">Доходы</span><b id="moneyIncome">0 ₽</b></div>
+   <div><span id="moneySpentLabel">Расходы</span><b id="moneySpent">0 ₽</b></div>
+   <div><span>Разница</span><b id="moneyBalance">0 ₽</b></div>
+  </div>
+  <div id="moneyDays" tabindex="0" role="group" aria-label="Доходы и расходы по дням в рублях. Коснись графика или используй стрелки, чтобы увидеть суммы за день."></div>
+  <div id="moneyDayDetails" aria-live="polite" hidden></div>
+ </div>
  <div class="pane">
   <div id="moneyInstruction" class="soft" style="margin-bottom:8px">Введи сумму, выбери на что и для кого потратил.</div><div class="rowv" style="align-items:center"><select id="moneyKind" aria-label="Тип операции" style="width:112px"><option value="expense" class="money-expense">Расход</option><option value="income" class="money-income">Доход</option></select><input id="moneyAmount" type="text" inputmode="text" enterkeyhint="done" placeholder="Сумма ₽" style="flex:1"/></div>
   <div id="categoryQuestion" class="soft" style="margin-top:10px;margin-bottom:6px;font-weight:600">На что?</div><div class="chips" id="categoryChips"></div>
@@ -537,13 +556,13 @@ $('prevMonth').onclick=()=>{recentExpanded=false;budgetMonth.setMonth(budgetMont
 $('analysisGroup').onchange=()=>{analysisGroup=$('analysisGroup').value;analysisFilter='';analysisExpanded.clear();renderBudget()};$('analysisFilter').onchange=()=>{analysisFilter=$('analysisFilter').value;analysisExpanded.clear();renderBudget()};
 function renderAnalysis(exp){let income=analysisKind==='income';$('analysisGroup').hidden=income;$('analysisFilter').hidden=income;$('analysisGroup').value=analysisGroup;for(let [id,k] of [['analysisExpense','expense'],['analysisIncome','income']]){$(id).style.fontWeight=analysisKind===k?'bold':'normal';$(id).style.borderColor=analysisKind===k?'currentColor':''}let filter=$('analysisFilter'),options=new Map([['',analysisGroup==='category'?'Для всех':'Все расходы']]);filter.setAttribute('aria-label',analysisGroup==='category'?'Для кого?':'На что?');if(analysisGroup==='category'){for(let t of expenseTargets)options.set('t:'+t.id,t.name);options.set('t:',targetLabel(''))}else{for(let r of exp){let parts=categoryOf(r).split(' / ');for(let i=1;i<=parts.length;i++){let k=parts.slice(0,i).join(' / ');options.set('c:'+k,k)}}}if(!options.has(analysisFilter))analysisFilter='';filter.replaceChildren();for(let [v,label] of [...options].sort((a,b)=>a[0]===''?-1:b[0]===''?1:financeNameCompare(a[1],b[1]))){let opt=makeNode('option','',label);opt.value=v;filter.append(opt)}filter.value=analysisFilter;
  let rows=exp.filter(r=>!analysisFilter||(analysisGroup==='category'?'t:'+(r.targetId||'')===analysisFilter:(categoryOf(r)===analysisFilter.slice(2)||categoryOf(r).startsWith(analysisFilter.slice(2)+' / '))));let total=sumMoney(rows);$('analysisTotal').textContent=moneyFormat(total);$('analysisTotal').className='money-'+analysisKind;let root=$('moneyCategories');root.replaceChildren();
- function groupRows(list,key,label=x=>x){let groups=new Map();for(let r of list){let k=key(r);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}return [...groups].sort((a,b)=>(income?0:sumMoney(a[1])-sumMoney(b[1]))||financeNameCompare(label(a[0]),label(b[0])))}
+ function groupRows(list,key,label=x=>x){let groups=new Map();for(let r of list){let k=key(r);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}return [...groups].sort((a,b)=>(income?0:sumMoney(b[1])-sumMoney(a[1]))||financeNameCompare(label(a[0]),label(b[0])))}
  function line(parent,label,list,key,children){let value=sumMoney(list),row=makeNode('div','meter-row analysis-row');let title=makeNode('div','rowv');let open=analysisExpanded.has(key);title.append(makeNode('span','grow',(children?(open?'▾ ':'› '):'')+label),makeNode('b','money-'+analysisKind,moneyFormat(value)));let meter=makeNode('div','meter'),fill=makeNode('div','meter-fill');fill.style.width=(total?value/total*100:0)+'%';fill.style.background=income?'#16803d':'#d85b5b';meter.append(fill);row.append(title,meter);parent.append(row);if(children){row.onclick=()=>{open?analysisExpanded.delete(key):analysisExpanded.add(key);renderAnalysis(exp)};if(open){let detail=makeNode('div','analysis-detail');parent.append(detail);children(detail)}}}
  function details(parent,list){for(let r of [...list].reverse()){let item=makeNode('div','analysis-record');item.append(makeNode('div','money-'+r.type,expressionText(r)||moneyFormat(r.amount)),makeNode('div','soft',new Date(r.date).toLocaleDateString('ru-RU')+' · '+categoryOf(r)+(r.type==='expense'?' · '+targetLabel(r.targetId):'')));if(r.comment)item.append(makeNode('div','',r.comment));parent.append(item)}}
  function targets(parent,list,key){for(let [id,items] of groupRows(list,r=>r.targetId||'',targetLabel))line(parent,targetLabel(id),items,key+':t:'+id,detail=>details(detail,items))}
  function categories(parent,list,depth,key,withTargets){for(let [name,items] of groupRows(list,r=>categoryOf(r).split(' / ')[depth]||'')){if(!name)continue;let k=key+':c:'+name;let deeper=items.filter(r=>categoryOf(r).split(' / ').length>depth+1),direct=items.filter(r=>categoryOf(r).split(' / ').length===depth+1);line(parent,name,items,k,detail=>{if(deeper.length)categories(detail,deeper,depth+1,k,withTargets);if(direct.length){if(withTargets)targets(detail,direct,k);else details(detail,direct)}})}}
  if(analysisGroup==='category')categories(root,rows,0,'root',!income);else for(let [id,items] of groupRows(rows,r=>r.targetId||'',targetLabel))line(root,targetLabel(id),items,'root:t:'+id,detail=>categories(detail,items,0,'root:t:'+id,false));if(!rows.length)root.append(makeNode('div','soft',income?'Нет доходов за выбранный период':'Нет расходов за выбранный период'))}
-function renderBudget(){renderChips();renderTargets();commentState();let all=records(),month=monthKey(budgetMonth);let ops=all.filter(r=>['expense','income'].includes(r.type)&&String(r.date||'').slice(0,7)===month&&Number.isFinite(Number(r.amount))&&r.amount!==null);let exp=ops.filter(r=>r.type==='expense'),inc=ops.filter(r=>r.type==='income');let spent=sumMoney(exp),earned=sumMoney(inc);$('moneyIncome').textContent=moneyFormat(earned);$('moneySpent').textContent=moneyFormat(spent);$('moneyBalance').textContent=moneyFormat(earned-spent);$('moneyBalance').className=earned>spent?'money-income':earned<spent?'money-expense':'';$('moneyMonth').textContent=budgetMonth.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});$('nextMonth').disabled=month>=monthKey(new Date());renderAnalysis(analysisKind==='income'?inc:exp);let recent=$('moneyOperations');recent.replaceChildren();let ordered=[...ops].reverse().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));for(let r of (recentExpanded?ordered:ordered.slice(0,5)))recent.append(budgetRow(r));if(!ordered.length)recent.append(makeNode('div','soft','Пока нет операций'));if(ordered.length>5){let toggle=makeNode('button','recent-toggle',recentExpanded?'Свернуть ↑':'Показать ещё '+(ordered.length-5)+' ↓');toggle.type='button';toggle.setAttribute('aria-expanded',String(recentExpanded));toggle.onclick=()=>{recentExpanded=!recentExpanded;renderBudget();if(!recentExpanded)recent.scrollIntoView({block:'nearest'})};recent.append(toggle)}renderDebts()}
+function renderBudget(){renderChips();renderTargets();commentState();let all=records(),month=monthKey(budgetMonth);let ops=all.filter(r=>['expense','income'].includes(r.type)&&String(r.date||'').slice(0,7)===month&&Number.isFinite(Number(r.amount))&&r.amount!==null);let exp=ops.filter(r=>r.type==='expense'),inc=ops.filter(r=>r.type==='income');let spent=sumMoney(exp),earned=sumMoney(inc);$('moneyIncome').textContent=moneyFormat(earned);$('moneySpent').textContent=moneyFormat(spent);$('moneyBalance').textContent=moneyFormat(earned-spent);$('moneyBalance').className=earned>spent?'money-income':earned<spent?'money-expense':'';$('moneyMonth').textContent=budgetMonth.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});$('nextMonth').disabled=month>=monthKey(new Date());drawMoneyDays(budgetMonth,ops);renderAnalysis(analysisKind==='income'?inc:exp);let recent=$('moneyOperations');recent.replaceChildren();let ordered=[...ops].reverse().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));for(let r of (recentExpanded?ordered:ordered.slice(0,5)))recent.append(budgetRow(r));if(!ordered.length)recent.append(makeNode('div','soft','Пока нет операций'));if(ordered.length>5){let toggle=makeNode('button','recent-toggle',recentExpanded?'Свернуть ↑':'Показать ещё '+(ordered.length-5)+' ↓');toggle.type='button';toggle.setAttribute('aria-expanded',String(recentExpanded));toggle.onclick=()=>{recentExpanded=!recentExpanded;renderBudget();if(!recentExpanded)recent.scrollIntoView({block:'nearest'})};recent.append(toggle)}renderDebts()}
 // Иерархия списков хранится отдельно, а старые записи из версии 0.18 остаются видимыми в корне.
 let listRootItems=(()=>{try{let v=JSON.parse(ritmData.getItem('ritm_list_root_v19')||'null');if(v&&v.buy&&v.do)return v}catch(_){}return {buy:[],do:[]}})();
 let listTree=(()=>{try{let v=JSON.parse(ritmData.getItem(listTreeKey)||'null');if(v&&Array.isArray(v.buy)&&Array.isArray(v.do))return v}catch(_){}return {buy:[],do:[]}})();
@@ -585,11 +604,12 @@ window.openQuickSection=function(target){
  field.focus();field.scrollIntoView({block:'nearest'});return document.activeElement===field;
 };
 renderChips();
-</script><script src="life.js"></script><script src="mindful.js"></script><script>
+</script><script src="finance-days.js"></script><script src="life.js"></script><script src="mindful.js"></script><script>
 function exportSnapshot(){
+ if(!lifeRefresh())throw Error('Не удалось прочитать наблюдения');
  refreshGoals();
  const webStorage=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==null)webStorage[k]=localStorage.getItem(k)}
- return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.50',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
+ return {format:'ritm-day-backup',formatVersion:1,appVersion:'0.51',exportedAt:new Date().toISOString(),data:{timeline:store,financialCategories:catTree,expenseTargets,listTree,listRootItems,debts:readDebts(),quickRecords:records(),life,urgeObservations:life.urgeObservations,urgeRevision:lifeRevision,reminders:reminderEvents(),currentGoals:{date:goalDay,values:goalDone}},webStorage};
 }
 function exportAllData(){try{const snapshot=exportSnapshot();if(window.Android){if(!Android.exportAppData)throw Error('Export bridge unavailable');Android.exportAppData(JSON.stringify(snapshot));return}const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ritm-backup-'+dayKey()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){console.error(e);alert('Не удалось подготовить экспорт данных.')}}
 function prepareImport(raw){
@@ -608,9 +628,14 @@ function prepareImport(raw){
  const strings=v=>obj(v)&&Object.values(v).every(str);
  require(strings(b.webStorage));
  if(p!==undefined)require(obj(p)&&strings(p.ritm_app_data)&&strings(p.quick_capture)&&strings(p.daily_goals));
+ const histories=[d,d.life,readLifePart(p?.ritm_app_data?.[LIFE_KEY]),readLifePart(p?.ritm_app_data?.[URGE_KEY]),readLifePart(b.webStorage[LIFE_KEY]),readLifePart(b.webStorage[URGE_KEY])].filter(Boolean);
+ require(histories.every(v=>v.urgeObservations===undefined||validUrges(v.urgeObservations)));
+ d.life.urgeObservations=savedUrges(histories);
+ d.life.urgeRevision=Date.now();
  // The structured snapshot contains current values, including defaults never written to storage.
  const app=Object.assign(Object.create(null),b.webStorage,p?.ritm_app_data||{});
  for(const [k,v] of Object.entries({ritmStore:d.timeline,[categoryKey]:d.financialCategories,[targetKey]:d.expenseTargets,[listTreeKey]:d.listTree,ritm_list_root_v19:d.listRootItems,[debtKey]:d.debts,[quickLocalKey]:d.quickRecords,[LIFE_KEY]:d.life}))app[k]=JSON.stringify(v);
+ app[URGE_KEY]=JSON.stringify({urgeRevision:d.life.urgeRevision,urgeObservations:d.life.urgeObservations});
  const goals=Object.assign(Object.create(null),p?.daily_goals||{});
  for(const [k,v] of Object.entries(app))if(k.startsWith('ritmGoals:')&&!(k.slice(10) in goals))goals[k.slice(10)]=v;
  goals[d.currentGoals.date]=JSON.stringify(d.currentGoals.values);
@@ -620,7 +645,16 @@ function prepareImport(raw){
 }
 window.receiveImport=function(raw){
  let data;try{data=prepareImport(raw)}catch(e){alert('Не удалось прочитать резервную копию. Данные не изменены.');return}
- if(!confirm('Восстановить все данные из резервной копии?\n\nТекущие записи и настройки будут полностью заменены, а не объединены. Если они нужны, сначала сделай экспорт.'))return;
+ const restored=JSON.parse(data.app[LIFE_KEY]);
+ lifeRefresh();
+ const keep=!restored.urgeObservations.length&&life.urgeObservations.length>0;
+ const message='Наблюдений за желаниями в копии — '+restored.urgeObservations.length+', на устройстве — '+life.urgeObservations.length+'.\n\n'+
+  (keep?'Текущие наблюдения сохранятся. Все остальные записи и настройки будут заменены данными из файла.':'Все текущие записи и настройки будут заменены данными из файла.')+'\n\nВосстановить данные из резервной копии?';
+ if(!confirm(message))return;
+ if(keep){
+  restored.urgeObservations=life.urgeObservations;
+  data.app[LIFE_KEY]=JSON.stringify(restored);data.app[URGE_KEY]=JSON.stringify({urgeRevision:restored.urgeRevision,urgeObservations:restored.urgeObservations});
+ }
  const old=Object.create(null);
  try{
   for(let i=0;i<localStorage.length;i++){let k=localStorage.key(i);old[k]=localStorage.getItem(k)}
@@ -631,5 +665,15 @@ window.receiveImport=function(raw){
  alert('Данные восстановлены. Приложение перезагрузится.');location.reload();
 };
 function importAllData(){if(window.Android){if(Android.chooseImportFile)Android.chooseImportFile();else alert('Импорт недоступен в этой сборке.');return}const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const f=input.files[0];if(!f)return;if(f.size>16*1024*1024)throw Error('size');window.receiveImport(await f.text())}catch(e){alert('Не удалось открыть файл.')}};input.click()}
-$('settingsButton').onclick=()=>{const d=simpleDialog('Настройки');const b=makeNode('button','active','Экспорт всех данных');b.type='button';b.style.width='100%';b.onclick=()=>{d.close();exportAllData()};const imp=makeNode('button','','Импорт всех данных');imp.type='button';imp.style.width='100%';imp.style.marginTop='8px';imp.onclick=()=>{d.close();importAllData()};const info=makeNode('p','soft','Экспорт сохраняет все данные в JSON-файл. Импорт полностью заменяет текущие данные резервной копией. Файл содержит личные записи: храни его в безопасном месте.');const close=makeNode('button','','Закрыть');close.type='button';close.onclick=()=>d.close();const market=makeNode('button','','Импорт из маркетплейса');market.type='button';market.style.cssText='width:100%;margin-top:8px';market.onclick=()=>{d.close();marketOpen()};d.append(b,imp,market,info,close);d.showModal()};
+$('settingsButton').onclick=()=>{
+ lifeRefresh();const d=simpleDialog('Настройки');d.classList.add('settings51');
+ const option=(title,text,action,style='',warning=false)=>{
+  const b=makeNode('button',style,title);b.type='button';b.onclick=()=>{d.close();action()};
+  d.append(b,makeNode('p',warning?'soft warning':'soft',text));
+ };
+ option('Экспорт всех данных','Сохранит резервную копию JSON со всеми записями и настройками. Наблюдений за желаниями — '+life.urgeObservations.length+'. Храни файл в безопасном месте.',exportAllData,'active');
+ option('Импорт всех данных','Заменит записи и настройки данными из резервной копии JSON. Если в копии нет наблюдений за желаниями, твои наблюдения сохранятся.',importAllData,'',true);
+ option('Импорт из маркетплейса','Добавит покупки из CSV, JSON или таблицы, скопированной из Excel. Совпадения можно пропустить или обновить. Здесь же можно отменить импорт.',marketOpen);
+ let close=makeNode('button','','Закрыть');close.type='button';close.onclick=()=>d.close();d.append(close);d.showModal();
+};
 </script><script src="marketplace.js"></script></body></html>
