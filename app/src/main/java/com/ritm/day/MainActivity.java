@@ -116,6 +116,28 @@ public class MainActivity extends Activity {
  @JavascriptInterface public void refreshQuickNotification(){runOnUiThread(()->QuickCaptureReceiver.show(this));}
 
  @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==101&&grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)QuickCaptureReceiver.show(this);}
+ @JavascriptInterface public String activityTimerAccess(String sound){
+  return ActivityTimerReceiver.access(this,sound);
+ }
+ @JavascriptInterface public void openActivityTimerSettings(String sound){
+  runOnUiThread(()->{
+   String reason=ActivityTimerReceiver.access(this,sound);
+   if(reason.isEmpty())return;
+   android.net.Uri pkg=android.net.Uri.parse("package:"+getPackageName());
+   Intent i;
+   if("exact".equals(reason)&&Build.VERSION.SDK_INT>=31)
+    i=new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,pkg);
+   else {
+    i=new Intent("channel".equals(reason)?android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS:android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+    i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());
+    i.putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,ActivityTimerReceiver.channelId(sound));
+   }
+   try{startActivity(i);}catch(RuntimeException e){
+    try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,pkg));}
+    catch(RuntimeException ignored){android.widget.Toast.makeText(this,"Открой настройки приложения вручную",android.widget.Toast.LENGTH_LONG).show();}
+   }
+  });
+ }
  @JavascriptInterface public boolean startActivityTimer(String raw){return ActivityTimerReceiver.start(this,raw);}
  @JavascriptInterface public String getActivityTimer(){return ActivityTimerReceiver.read(this);}
  @JavascriptInterface public void cancelActivityTimer(String token){ActivityTimerReceiver.cancel(this,token);}
