@@ -18,7 +18,7 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         if(Build.VERSION.SDK_INT>=26){
             NotificationManager nm=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             NotificationChannel ch=new NotificationChannel(CHANNEL,"Быстрая запись",NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Быстрый доступ к записям расходов и покупок");
+            ch.setDescription("Расходы, покупки, вода и спорт");
             ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             ch.setSound(null,null);
             nm.createNotificationChannel(ch);
@@ -142,6 +142,79 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         }
         ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,src.toString()).commit();
     }
+    private static final String MARK="com.ritm.day.MARK_SYMBOL";
+    private static final class Progress {
+        int total,done;
+        String next,first;
+        int nextTime=Integer.MAX_VALUE,firstTime=Integer.MAX_VALUE;
+        String count(){return total==0?"":(" "+done+"/"+total);}
+    }
+    // Use the same [timelineId,eventId] keys and chronological order as symbolGoals().
+    private static Progress progress(Context ctx,String symbol,String day) throws JSONException {
+        Progress p=new Progress();
+        String raw=ctx.getSharedPreferences("ritm_app_data",0).getString("ritmStore","{}");
+        JSONArray tabs=new JSONObject(raw).optJSONArray("tabs");
+        JSONObject goals=new JSONObject(GoalReceiver.read(ctx,day));
+        if(tabs==null)return p;
+        for(int i=0;i<tabs.length();i++){
+            JSONObject tab=tabs.getJSONObject(i);
+            JSONArray events=tab.optJSONArray("events");
+            if(events==null)continue;
+            for(int j=0;j<events.length();j++){
+                JSONObject e=events.getJSONObject(j);
+                if(!e.optBoolean("goal",false)||!symbol.equals(e.optString("lifeSymbol")))continue;
+                String key=new JSONArray().put(tab.get("id")).put(e.get("id")).toString().replace("\\/", "/");
+                int time=e.optInt("start",0);
+                p.total++;
+                if(time<p.firstTime){p.firstTime=time;p.first=key;}
+                if(goals.optBoolean(key,false))p.done++;
+                else if(time<p.nextTime){p.nextTime=time;p.next=key;}
+                if("sport".equals(symbol))p.done+=Math.max(0,goals.optInt("extra:"+key,0));
+            }
+        }
+        return p;
+    }
+    private static String mark(Context ctx,String symbol)throws JSONException {
+        synchronized(GoalReceiver.class){
+            String day=GoalReceiver.day();
+            Progress p=progress(ctx,symbol,day);
+            boolean water="water".equals(symbol);
+            String label=water?"Вода":"Спорт";
+            if(p.total==0)return "Привяжи занятие к значку «"+label+"» на таймлайне";
+            if(p.next==null&&water)return "Вся вода на сегодня уже отмечена";
+            String key=p.next!=null?p.next:p.first;
+            JSONObject timer=parseTimer(ctx);
+            if(timer!=null&&day.equals(timer.optString("day"))&&key.equals(timer.optString("key")))
+                return "Таймер уже запущен. Отметка появится после сигнала";
+            if(p.next!=null)GoalReceiver.write(ctx,day,key,true);
+            else if(!GoalReceiver.repeat(ctx,day,key))return "Не удалось сохранить отметку";
+            return "✓ "+label+" "+(p.done+1)+"/"+p.total;
+        }
+    }
+    private static JSONObject parseTimer(Context ctx){
+        try{return new JSONObject(ActivityTimerReceiver.prefs(ctx).getString(ActivityTimerReceiver.KEY,"null"));}
+        catch(JSONException ignored){return null;}
+    }
+    private static android.widget.RemoteViews buttons(Context ctx,boolean big){
+        android.widget.RemoteViews view=new android.widget.RemoteViews(ctx.getPackageName(),big?R.layout.quick_expanded:R.layout.quick_notification);
+        int[] ids={R.id.quick_expense,R.id.quick_buy,R.id.quick_water,R.id.quick_sport};
+        String[] types={"expense","buy","water","sport"};
+        for(int i=0;i<types.length;i++){
+            String type=types[i];
+            int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent tap;
+            if(i<2){
+                Intent direct=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("quickSection",type);
+                tap=PendingIntent.getActivity(ctx,41220+i,direct,flags);
+            }else{
+                Intent direct=new Intent(ctx,QuickCaptureReceiver.class).setAction(MARK).putExtra("symbol",type);
+                tap=PendingIntent.getBroadcast(ctx,41220+i,direct,flags);
+                if(big)try{view.setTextViewText(ids[i],(i==2?"Вода":"Спорт")+progress(ctx,type,GoalReceiver.day()).count());}catch(JSONException ignored){}
+            }
+            view.setOnClickPendingIntent(ids[i],tap);
+        }
+        return view;
+    }
     public static void show(Context ctx){
         ensureChannel(ctx);
         NotificationManager manager=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -150,34 +223,30 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(ctx,CHANNEL):new Notification.Builder(ctx);
         builder.setSmallIcon(android.R.drawable.ic_menu_edit)
             .setContentTitle("Ритм дня · Быстрая запись")
-            .setContentText("Расход или покупка за пару касаний")
+            .setContentText("Расход · Купить · Вода · Спорт")
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(false)
             .setPriority(Notification.PRIORITY_DEFAULT).setSound(null);
         boolean unlocked=Build.VERSION.SDK_INT<24||((UserManager)ctx.getSystemService(Context.USER_SERVICE)).isUserUnlocked();
         if(!unlocked)builder.setContentText("Разблокируйте телефон один раз после перезагрузки");
         if(unlocked && Build.VERSION.SDK_INT>=24){
-            android.widget.RemoteViews compact=new android.widget.RemoteViews(ctx.getPackageName(),R.layout.quick_notification);
-            for(String type:new String[]{"expense","buy"}){
-                boolean expense=type.equals("expense");
-                Intent direct=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("quickSection",type);
-                PendingIntent tap=PendingIntent.getActivity(ctx,expense?41220:41221,direct,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-                compact.setOnClickPendingIntent(expense?R.id.quick_expense:R.id.quick_buy,tap);
-            }
-            builder.setCustomContentView(compact).setStyle(new Notification.DecoratedCustomViewStyle());
-        }
-        if(unlocked)for(String type:new String[]{"expense","buy"}){
-            String label=type.equals("expense")?"− Расход":"＋ Купить";
-            Intent input=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("quickSection",type);
-            PendingIntent pi=PendingIntent.getActivity(ctx,type.equals("expense")?41210:41211,input,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            Notification.Action act=new Notification.Action.Builder(android.R.drawable.ic_menu_edit,label,pi).build();
-            builder.addAction(act);
+            builder.setCustomContentView(buttons(ctx,false)).setCustomBigContentView(buttons(ctx,true))
+                .setStyle(new Notification.DecoratedCustomViewStyle());
         }
         try{manager.notify(NOTIFICATION_ID,builder.build());}catch(SecurityException ignored){}
     }
     @Override public void onReceive(Context ctx,Intent intent){
         String action=intent==null?"":intent.getAction();
         if(Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)||Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)||"com.ritm.day.SHOW_QUICK".equals(action)){
+            show(ctx);return;
+        }
+        if(MARK.equals(action)){
+            if(Build.VERSION.SDK_INT>=24&&!ctx.getSystemService(UserManager.class).isUserUnlocked())return;
+            String symbol=intent.getStringExtra("symbol");
+            if(!"water".equals(symbol)&&!"sport".equals(symbol))return;
+            String result;
+            try{result=mark(ctx,symbol);}catch(JSONException e){result="Не удалось прочитать таймлайн";}
+            android.widget.Toast.makeText(ctx,result,android.widget.Toast.LENGTH_SHORT).show();
             show(ctx);return;
         }
         if(!"com.ritm.day.QUICK_SAVE".equals(action))return;
