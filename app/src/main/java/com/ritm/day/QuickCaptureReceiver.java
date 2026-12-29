@@ -144,9 +144,8 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
     }
     private static final class Progress {
         int total,done;
-        String next,first;
-        int nextTime=Integer.MAX_VALUE,firstTime=Integer.MAX_VALUE;
-        String count(){return total==0?"":(" "+done+"/"+total);}
+        String next;
+        int nextTime=Integer.MAX_VALUE;
     }
     // Use the same [timelineId,eventId] keys and chronological order as symbolGoals().
     private static Progress progress(Context ctx,String symbol,String day) throws JSONException {
@@ -155,24 +154,25 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         JSONArray tabs=new JSONObject(raw).optJSONArray("tabs");
         JSONObject goals=new JSONObject(GoalReceiver.read(ctx,day));
         if(tabs==null)return p;
+        Set<String> seen=new HashSet<>();
         for(int i=0;i<tabs.length();i++){
             JSONObject tab=tabs.getJSONObject(i);
             JSONArray events=tab.optJSONArray("events");
             if(events==null)continue;
             for(int j=0;j<events.length();j++){
                 JSONObject e=events.getJSONObject(j);
-                if(!e.optBoolean("goal",false)||!symbol.equals(e.optString("lifeSymbol")))continue;
+                if(!Boolean.TRUE.equals(e.opt("goal"))||!symbol.equals(e.optString("lifeSymbol")))continue;
                 String key=new JSONArray().put(tab.get("id")).put(e.get("id")).toString().replace("\\/", "/");
+                if(!seen.add(key))continue;
                 int time=e.optInt("start",0);
                 p.total++;
-                if(time<p.firstTime){p.firstTime=time;p.first=key;}
-                if(goals.optBoolean(key,false))p.done++;
+                if(Boolean.TRUE.equals(goals.opt(key)))p.done++;
                 else if(time<p.nextTime){p.nextTime=time;p.next=key;}
-                if("sport".equals(symbol))p.done+=Math.max(0,goals.optInt("extra:"+key,0));
             }
         }
         return p;
     }
+    private static final Map<String,Long> lastTap=new HashMap<>();
     static String mark(Context ctx,String symbol)throws JSONException {
         if(!"sport".equals(symbol)&&!"water".equals(symbol))return "Неизвестное занятие";
         synchronized(GoalReceiver.class){
@@ -181,13 +181,16 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             boolean water="water".equals(symbol);
             String label=water?"Вода":"Спорт";
             if(p.total==0)return "Привяжи занятие к значку «"+label+"» на таймлайне";
-            if(p.next==null&&water)return "Вся вода на сегодня уже отмечена";
-            String key=p.next!=null?p.next:p.first;
+            if(p.next==null)return water?"Вся вода на сегодня уже отмечена":"Все тренировки отмечены. Повтор можно добавить в приложении.";
+            long now=SystemClock.elapsedRealtime();
+            Long last=lastTap.get(symbol);
+            if(last!=null&&now-last<2000L)return "Уже отмечено · "+label+" "+p.done+"/"+p.total;
+            String key=p.next;
             JSONObject timer=parseTimer(ctx);
             if(timer!=null&&day.equals(timer.optString("day"))&&key.equals(timer.optString("key")))
                 return "Таймер уже запущен. Отметка появится после сигнала";
-            if(p.next!=null){if(!GoalReceiver.write(ctx,day,key,true))return "Не удалось сохранить отметку";}
-            else if(!GoalReceiver.repeat(ctx,day,key))return "Не удалось сохранить отметку";
+            if(!GoalReceiver.write(ctx,day,key,true))return "Не удалось сохранить отметку";
+            lastTap.put(symbol,now);
             Progress saved=progress(ctx,symbol,day);
             if(saved.done<=p.done)return "Отметка не сохранена";
             return "✓ "+label+" "+saved.done+"/"+saved.total;

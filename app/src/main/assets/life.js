@@ -139,7 +139,7 @@ function renderLife(){
  root.append(nav);
  let panel=lifeNode('div','day-panel'),header=lifeNode('div','day-panel-head'),date=lifeNode('time');date.id='daySymbolsDate';
  header.append(lifeNode('strong','','Сегодня'),date);let symbols=lifeNode('div','day-symbols');symbols.id='daySymbols';
- panel.append(header,symbols,lifeNode('div','soft','Отмечай выполненное на таймлайне — символы заполнятся.'));root.append(panel);
+ panel.append(header,symbols,lifeBtn('Исправить отметки',reviewToday,'small'));root.append(panel);
  refreshGoals();updateDaySymbols();
  if(lifeReadError){lifeNote(root,'Не удалось прочитать сохранённые данные. Они не будут перезаписаны.');return}
  (lifeTab==='health'?lifeHealth:lifeMindful)(root);

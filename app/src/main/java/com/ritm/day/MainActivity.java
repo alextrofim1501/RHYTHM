@@ -143,6 +143,9 @@ public class MainActivity extends Activity {
  @JavascriptInterface public void cancelActivityTimer(String token){ActivityTimerReceiver.cancel(this,token);}
  @JavascriptInterface public boolean repeatGoal(String day,String key){return GoalReceiver.repeat(this,day,key);}
  @JavascriptInterface public String getGoals(String day){return GoalReceiver.read(this,day);}
+ @JavascriptInterface public boolean correctTodayGoal(String day,String key,boolean value){
+  return GoalReceiver.day().equals(day)&&GoalReceiver.write(this,day,key,value);
+ }
  @JavascriptInterface public void setGoal(String day,String key,boolean value){GoalReceiver.write(this,day,key,value);}
  @JavascriptInterface public void preview(String sound){runOnUiThread(()->{try{int res=Reminder.soundRes(sound);android.media.MediaPlayer m=android.media.MediaPlayer.create(this,res);if(m!=null){m.setOnCompletionListener(p->p.release());m.start();}}catch(Exception ignored){}});}
  @Override public void onCreate(Bundle b){super.onCreate(b);ActivityTimerReceiver.restore(this);ack(getIntent());WebView w=new WebView(this);w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);w.setWebChromeClient(new WebChromeClient());w.addJavascriptInterface(this,"Android");setContentView(w);quickWeb=w;QuickCaptureReceiver.show(this);if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},101);}w.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView view,String url){pageReady=true;dispatchQuick();}});w.loadUrl("file:///android_asset/index.html");getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
