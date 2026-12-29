@@ -142,7 +142,6 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         }
         ctx.getSharedPreferences("quick_capture",0).edit().putString(KEY,src.toString()).commit();
     }
-    private static final String MARK="com.ritm.day.MARK_SYMBOL";
     private static final class Progress {
         int total,done;
         String next,first;
@@ -174,7 +173,8 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         }
         return p;
     }
-    private static String mark(Context ctx,String symbol)throws JSONException {
+    static String mark(Context ctx,String symbol)throws JSONException {
+        if(!"sport".equals(symbol)&&!"water".equals(symbol))return "Неизвестное занятие";
         synchronized(GoalReceiver.class){
             String day=GoalReceiver.day();
             Progress p=progress(ctx,symbol,day);
@@ -186,9 +186,11 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
             JSONObject timer=parseTimer(ctx);
             if(timer!=null&&day.equals(timer.optString("day"))&&key.equals(timer.optString("key")))
                 return "Таймер уже запущен. Отметка появится после сигнала";
-            if(p.next!=null)GoalReceiver.write(ctx,day,key,true);
+            if(p.next!=null){if(!GoalReceiver.write(ctx,day,key,true))return "Не удалось сохранить отметку";}
             else if(!GoalReceiver.repeat(ctx,day,key))return "Не удалось сохранить отметку";
-            return "✓ "+label+" "+(p.done+1)+"/"+p.total;
+            Progress saved=progress(ctx,symbol,day);
+            if(saved.done<=p.done)return "Отметка не сохранена";
+            return "✓ "+label+" "+saved.done+"/"+saved.total;
         }
     }
     private static JSONObject parseTimer(Context ctx){
@@ -207,9 +209,16 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
                 Intent direct=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("quickSection",type);
                 tap=PendingIntent.getActivity(ctx,41220+i,direct,flags);
             }else{
-                Intent direct=new Intent(ctx,QuickCaptureReceiver.class).setAction(MARK).putExtra("symbol",type);
-                tap=PendingIntent.getBroadcast(ctx,41220+i,direct,flags);
-                if(big)try{view.setTextViewText(ids[i],(i==2?"Вода":"Спорт")+progress(ctx,type,GoalReceiver.day()).count());}catch(JSONException ignored){}
+                Intent direct=new Intent(ctx,QuickInputActivity.class)
+                    .setAction("com.ritm.day.MARK_"+type)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS|Intent.FLAG_ACTIVITY_NO_HISTORY)
+                    .putExtra("symbol",type);
+                tap=PendingIntent.getActivity(ctx,41230+i,direct,flags);
+                try{
+                    Progress p=progress(ctx,type,GoalReceiver.day());
+                    String name=i==2?"Вода":"Спорт";
+                    view.setTextViewText(ids[i],name+(p.total==0?"":(big?" ":"\n")+p.done+"/"+p.total));
+                }catch(JSONException ignored){}
             }
             view.setOnClickPendingIntent(ids[i],tap);
         }
@@ -238,15 +247,6 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
     @Override public void onReceive(Context ctx,Intent intent){
         String action=intent==null?"":intent.getAction();
         if(Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)||Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)||"com.ritm.day.SHOW_QUICK".equals(action)){
-            show(ctx);return;
-        }
-        if(MARK.equals(action)){
-            if(Build.VERSION.SDK_INT>=24&&!ctx.getSystemService(UserManager.class).isUserUnlocked())return;
-            String symbol=intent.getStringExtra("symbol");
-            if(!"water".equals(symbol)&&!"sport".equals(symbol))return;
-            String result;
-            try{result=mark(ctx,symbol);}catch(JSONException e){result="Не удалось прочитать таймлайн";}
-            android.widget.Toast.makeText(ctx,result,android.widget.Toast.LENGTH_SHORT).show();
             show(ctx);return;
         }
         if(!"com.ritm.day.QUICK_SAVE".equals(action))return;
