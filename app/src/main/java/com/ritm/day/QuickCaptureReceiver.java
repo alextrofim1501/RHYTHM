@@ -200,7 +200,7 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         try{return new JSONObject(ActivityTimerReceiver.prefs(ctx).getString(ActivityTimerReceiver.KEY,"null"));}
         catch(JSONException ignored){return null;}
     }
-    private static android.widget.RemoteViews buttons(Context ctx,boolean big){
+    private static android.widget.RemoteViews buttons(Context ctx,boolean big,String day){
         android.widget.RemoteViews view=new android.widget.RemoteViews(ctx.getPackageName(),big?R.layout.quick_expanded:R.layout.quick_notification);
         int[] ids={R.id.quick_expense,R.id.quick_buy,R.id.quick_water,R.id.quick_sport};
         String[] types={"expense","buy","water","sport"};
@@ -218,7 +218,7 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
                     .putExtra("symbol",type);
                 tap=PendingIntent.getActivity(ctx,41230+i,direct,flags);
                 try{
-                    Progress p=progress(ctx,type,GoalReceiver.day());
+                    Progress p=progress(ctx,type,day);
                     String name=i==2?"Вода":"Спорт";
                     view.setTextViewText(ids[i],name+(p.total==0?"":(big?" ":"\n")+p.done+"/"+p.total));
                 }catch(JSONException ignored){}
@@ -227,7 +227,42 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         }
         return view;
     }
-    public static void show(Context ctx){
+    private static final String ROLLOVER="com.ritm.day.REFRESH_DAILY_COUNTERS";
+    static long nextMidnight(long now,TimeZone zone){
+        Calendar c=Calendar.getInstance(zone);
+        c.setTimeInMillis(now);
+        c.add(Calendar.DAY_OF_MONTH,1);
+        c.set(Calendar.HOUR_OF_DAY,0);
+        c.set(Calendar.MINUTE,0);
+        c.set(Calendar.SECOND,0);
+        c.set(Calendar.MILLISECOND,0);
+        return c.getTimeInMillis();
+    }
+
+    // Reschedule a single silent refresh using the local calendar, including DST days.
+    // PendingIntent identity is independent of reminders and countdown timers.
+    private static void scheduleRollover(Context ctx,long now){
+        AlarmManager alarms=(AlarmManager)ctx.getSystemService(Context.ALARM_SERVICE);
+        if(alarms==null)return;
+        PendingIntent pi=PendingIntent.getBroadcast(ctx,41258,
+            new Intent(ctx,QuickCaptureReceiver.class).setAction(ROLLOVER),
+            PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        long when=nextMidnight(now,TimeZone.getDefault());
+        try{
+            if(Build.VERSION.SDK_INT<31||alarms.canScheduleExactAlarms()){
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);
+                return;
+            }
+        }catch(SecurityException revoked){ /* user changed exact-alarm access */ }
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);
+    }
+
+    public static synchronized void show(Context ctx){
+        long now=System.currentTimeMillis();
+        String day=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date(now));
+        if(Build.VERSION.SDK_INT>=23)try{scheduleRollover(ctx,now);}
+        catch(RuntimeException e){android.util.Log.w("Ritm","Daily counter refresh unavailable",e);}
+
         ensureChannel(ctx);
         NotificationManager manager=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         Intent openIntent=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("quickOpen",true);
@@ -242,14 +277,17 @@ public class QuickCaptureReceiver extends android.content.BroadcastReceiver {
         boolean unlocked=Build.VERSION.SDK_INT<24||((UserManager)ctx.getSystemService(Context.USER_SERVICE)).isUserUnlocked();
         if(!unlocked)builder.setContentText("Разблокируйте телефон один раз после перезагрузки");
         if(unlocked && Build.VERSION.SDK_INT>=24){
-            builder.setCustomContentView(buttons(ctx,false)).setCustomBigContentView(buttons(ctx,true))
+            builder.setCustomContentView(buttons(ctx,false,day)).setCustomBigContentView(buttons(ctx,true,day))
                 .setStyle(new Notification.DecoratedCustomViewStyle());
         }
         try{manager.notify(NOTIFICATION_ID,builder.build());}catch(SecurityException ignored){}
     }
     @Override public void onReceive(Context ctx,Intent intent){
         String action=intent==null?"":intent.getAction();
-        if(Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)||Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)||"com.ritm.day.SHOW_QUICK".equals(action)){
+        if(ROLLOVER.equals(action)||Intent.ACTION_DATE_CHANGED.equals(action)||
+           Intent.ACTION_TIME_CHANGED.equals(action)||Intent.ACTION_TIMEZONE_CHANGED.equals(action)||
+           "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(action)||
+           Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)||Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)||"com.ritm.day.SHOW_QUICK".equals(action)){
             show(ctx);return;
         }
         if(!"com.ritm.day.QUICK_SAVE".equals(action))return;
