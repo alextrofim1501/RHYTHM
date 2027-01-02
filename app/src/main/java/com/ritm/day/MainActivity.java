@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
   }
  }
  @JavascriptInterface public String readAppData(String key){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).getString(key,null);}
- @JavascriptInterface public boolean writeAppData(String key,String value){return getSharedPreferences("ritm_app_data",MODE_PRIVATE).edit().putString(key,value).commit();}
+ @JavascriptInterface public boolean writeAppData(String key,String value){boolean saved=getSharedPreferences("ritm_app_data",MODE_PRIVATE).edit().putString(key,value).commit();if(saved&&WeekendQuiet.KEY.equals(key)&&WeekendQuiet.active(MainActivity.this))MainActivity.this.stopService(new Intent(MainActivity.this,RingingService.class));return saved;}
  @JavascriptInterface public int appendMarketplace(String payload){return QuickCaptureReceiver.appendMarketplace(this,payload);}
  @JavascriptInterface public int undoMarketplace(String batch){return QuickCaptureReceiver.undoMarketplace(this,batch);}
  @JavascriptInterface public String getQuickEntries(){return QuickCaptureReceiver.read(this).toString();}

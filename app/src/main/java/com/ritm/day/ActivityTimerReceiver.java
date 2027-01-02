@@ -92,8 +92,8 @@ public class ActivityTimerReceiver extends BroadcastReceiver {
   cancel(c,r.optString("token"));
   try{
    String sound=r.optString("sound","default");
-   NotificationChannel ch=channel(c,sound);
-   Notification notification=new Notification.Builder(c,ch.getId())
+   String id=WeekendQuiet.active(c)?WeekendQuiet.channel(c):channel(c,sound).getId();
+   Notification notification=new Notification.Builder(c,id)
     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
     .setCategory(Notification.CATEGORY_ALARM)
     .setContentTitle("Занятие выполнено").setContentText(r.optString("name"))
